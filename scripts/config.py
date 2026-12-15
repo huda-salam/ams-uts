@@ -29,6 +29,7 @@ CLEAN_DATA_FILE = ROOT_DIR / "01_data" / "processed" / "dataset_ai_clean.csv"
 # Konstanta domain & modeling
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_LLM_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
+DEFAULT_LLM_BATCH_SIZE = 10
 DEFAULT_LIMIT_PER_VIDEO = 20
 RANDOM_STATE = 42
 KATEGORI_LIST = ["edukasi_pemanfaatan", "dampak_ancaman"]
@@ -67,3 +68,4 @@ for _key, _val in _env_data.items():
 NVIDIA_API_KEY = globals().get("NVIDIA_API_KEY") or os.getenv("NVIDIA_API_KEY")
 LIMIT_PER_VIDEO = int(globals().get("LIMIT_PER_VIDEO", DEFAULT_LIMIT_PER_VIDEO))
 LLM_MODEL = str(globals().get("LLM_MODEL", DEFAULT_LLM_MODEL))
+LLM_BATCH_SIZE = max(1, int(globals().get("LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)))

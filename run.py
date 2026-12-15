@@ -28,6 +28,11 @@ TASKS = {
         "script": SCRIPTS_DIR / "02b_labelling_using_llm.py",
         "desc": "Pelabelan sentimen & skor 1-5 menggunakan LLM",
     },
+    "label-batch": {
+        "alias": "02b2",
+        "script": SCRIPTS_DIR / "02b2_labelling_using_llm_batch.py",
+        "desc": "Pelabelan sentimen & skor 1-5 menggunakan LLM (mode batch)",
+    },
     "eval": {
         "alias": "02c",
         "script": SCRIPTS_DIR / "02c_evaluasi_agreement.py",
