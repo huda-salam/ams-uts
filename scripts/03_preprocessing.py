@@ -1,12 +1,12 @@
 # Cara menjalankan:
 #   python run.py preprocess
 #   python run.py 03
-# (atau langsung dengan PYTHONPATH=. python scripts/03_preprocessing.py)
 
-import json
-import re
 from datetime import datetime
+import json
 from pathlib import Path
+import re
+
 import pandas as pd
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFactory
@@ -17,10 +17,15 @@ from scripts.config import (
     KAMUS_ALAY_FILE,
     LABELED_DATA_FILE,
     LOG_DIR,
-    OUTPUT_DIR,
+    SENTIMENT_ORDER,
+    TABLES_DIR,
 )
+from scripts.utils import format_distribution, resolve_existing_path, write_stats_log
 
-VALID_SENTIMENTS = {"positif", "netral", "negatif"}
+STATS_LOG_FILE = LOG_DIR / "03_statistik_preprocessing.log"
+EXAMPLES_FILE = TABLES_DIR / "10_contoh_preprocessing.csv"
+
+VALID_SENTIMENTS = set(SENTIMENT_ORDER)
 NEGATION_WORDS = {"tidak", "bukan", "jangan", "kurang", "belum", "tanpa", "anti", "tak", "tiada"}
 
 # Kamus singkatan & bahasa gaul tambahan untuk domain AI/kampus
@@ -66,20 +71,22 @@ DOMAIN_SLANG_DICT = {
 
 
 def load_slang_dict(kamus_path: Path) -> dict[str, str]:
+    """Muat kamus alay lokal lalu gabungkan dengan kamus singkatan domain."""
     slang_map: dict[str, str] = {}
     if kamus_path.exists():
         df_kamus = pd.read_csv(kamus_path)
         if {"slang", "formal"}.issubset(df_kamus.columns):
             for _, row in df_kamus.dropna(subset=["slang", "formal"]).iterrows():
-                s = str(row["slang"]).strip().lower()
-                f = str(row["formal"]).strip().lower()
-                if s and f:
-                    slang_map[s] = f
+                slang = str(row["slang"]).strip().lower()
+                formal = str(row["formal"]).strip().lower()
+                if slang and formal:
+                    slang_map[slang] = formal
     slang_map.update(DOMAIN_SLANG_DICT)
     return slang_map
 
 
 def build_stopwords() -> set[str]:
+    """Gabungkan stopword Sastrawi & NLTK Indonesia, sambil mengecualikan kata negasi."""
     base_stops = set(StopWordRemoverFactory().get_stop_words())
     try:
         from nltk.corpus import stopwords as nltk_stopwords
@@ -90,17 +97,6 @@ def build_stopwords() -> set[str]:
     return base_stops - NEGATION_WORDS
 
 
-def resolve_input_file() -> Path:
-    if LABELED_DATA_FILE.exists():
-        return LABELED_DATA_FILE
-    fallback = DATA_DIR / "dataset_ai_labeled.csv"
-    if fallback.exists():
-        return fallback
-    raise FileNotFoundError(
-        f"File berlabel tidak ditemukan di {LABELED_DATA_FILE} maupun {fallback}."
-    )
-
-
 def preprocess_text(
     text: str,
     slang_dict: dict[str, str],
@@ -108,6 +104,7 @@ def preprocess_text(
     stemmer,
     stem_cache: dict[str, str],
 ) -> tuple[list[str], str, str]:
+    """Jalankan pipeline preprocessing 6 tahap pada satu komentar."""
     raw_text = "" if pd.isna(text) else str(text)
     notes: list[str] = []
 
@@ -176,11 +173,11 @@ def preprocess_text(
     for tok in filtered_tokens:
         if tok not in stem_cache:
             stem_cache[tok] = stemmer.stem(tok)
-        st = stem_cache[tok]
-        if st != tok:
+        stem = stem_cache[tok]
+        if stem != tok:
             stemmed_changed = True
-        if st:
-            stemmed_tokens.append(st)
+        if stem:
+            stemmed_tokens.append(stem)
     if stemmed_changed:
         notes.append("stemming imbuhan")
 
@@ -215,9 +212,15 @@ def select_diverse_samples(df: pd.DataFrame, n: int = 15) -> pd.DataFrame:
     return df.loc[selected_indices[:n]].copy()
 
 
-def main():
+def main() -> None:
     start_time = datetime.now()
-    input_path = resolve_input_file()
+
+    # 1. Muat dataset berlabel & filter hanya sentimen valid
+    input_path = resolve_existing_path(
+        LABELED_DATA_FILE,
+        DATA_DIR / "dataset_ai_labeled.csv",
+        label="File dataset berlabel",
+    )
     df = pd.read_csv(input_path)
     total_awal = len(df)
 
@@ -225,11 +228,13 @@ def main():
     df = df[df["llm_sentiment"].isin(VALID_SENTIMENTS)].copy()
     total_valid_sentimen = len(df)
 
+    # 2. Siapkan kamus slang, stopword (tanpa negasi), dan stemmer Sastrawi
     slang_dict = load_slang_dict(KAMUS_ALAY_FILE)
     stop_words = build_stopwords()
     stemmer = StemmerFactory().create_stemmer()
     stem_cache: dict[str, str] = {}
 
+    # 3. Jalankan pipeline preprocessing 6 tahap pada setiap komentar
     results = df["text_anon"].apply(
         lambda t: preprocess_text(t, slang_dict, stop_words, stemmer, stem_cache)
     )
@@ -237,15 +242,16 @@ def main():
     df["text_clean"] = [r[1] for r in results]
     df["_catatan"] = [r[2] for r in results]
 
+    # 4. Hitung statistik panjang kata & simpan dataset bersih (tanpa teks kosong)
     avg_words_before = df["text_anon"].fillna("").astype(str).apply(lambda s: len(s.split())).mean()
     df_clean = df[df["text_clean"].str.len() > 0].copy()
     total_akhir = len(df_clean)
     avg_words_after = df_clean["text_clean"].apply(lambda s: len(s.split())).mean()
 
     CLEAN_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-    df_save = df_clean.drop(columns=["_catatan"])
-    df_save.to_csv(CLEAN_DATA_FILE, index=False)
+    df_clean.drop(columns=["_catatan"]).to_csv(CLEAN_DATA_FILE, index=False)
 
+    # 5. Pilih 15 sampel beragam & ekspor tabel perbandingan sebelum vs sesudah
     samples = select_diverse_samples(df_clean, n=15)
     df_examples = pd.DataFrame({
         "user_id_anon": samples["user_id_anon"],
@@ -254,39 +260,33 @@ def main():
         "text_setelah": samples["text_clean"],
         "catatan_perubahan": samples["_catatan"],
     })
+    EXAMPLES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    df_examples.to_csv(EXAMPLES_FILE, index=False)
 
-    examples_path = OUTPUT_DIR / "tables" / "10_contoh_preprocessing.csv"
-    examples_path.parent.mkdir(parents=True, exist_ok=True)
-    df_examples.to_csv(examples_path, index=False)
-
+    # 6. Catat waktu proses, statistik, & distribusi sentimen ke file log
     end_time = datetime.now()
-    elapsed = end_time - start_time
-    elapsed_hms = str(elapsed).split(".")[0]
-
-    sent_counts = df_clean["llm_sentiment"].value_counts()
-    sent_pct = (df_clean["llm_sentiment"].value_counts(normalize=True) * 100).round(2)
-
-    log_path = LOG_DIR / "03_statistik_preprocessing.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(log_path, "w", encoding="utf-8") as f:
-        f.write(f"Waktu Mulai                   : {start_time.isoformat(timespec='seconds')}\n")
-        f.write(f"Waktu Selesai                 : {end_time.isoformat(timespec='seconds')}\n")
-        f.write(f"Durasi                        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)\n")
-        f.write(f"File Input                    : {input_path}\n")
-        f.write(f"Kamus Alay Lokal              : {KAMUS_ALAY_FILE} ({len(slang_dict)} entri)\n")
-        f.write(f"Output Dataset Bersih         : {CLEAN_DATA_FILE}\n")
-        f.write(f"Output 15 Contoh              : {examples_path}\n")
-        f.write(f"Baris Awal Dataset Berlabel   : {total_awal}\n")
-        f.write(f"Baris Valid Sentimen          : {total_valid_sentimen}\n")
-        f.write(f"Baris Akhir (text_clean != ''): {total_akhir}\n")
-        f.write(f"Rata-rata Kata Sebelum        : {avg_words_before:.2f} kata/komentar\n")
-        f.write(f"Rata-rata Kata Sesudah        : {avg_words_after:.2f} kata/komentar\n\n")
-        f.write("Distribusi Sentimen Data Bersih:\n")
-        for label, count in sent_counts.items():
-            f.write(f"- {label}: {count} ({sent_pct[label]}%)\n")
+    elapsed_hms, elapsed_sec = write_stats_log(
+        log_path=STATS_LOG_FILE,
+        start_time=start_time,
+        end_time=end_time,
+        metadata={
+            "File Input": input_path,
+            "Kamus Alay Lokal": f"{KAMUS_ALAY_FILE} ({len(slang_dict)} entri)",
+            "Output Dataset Bersih": CLEAN_DATA_FILE,
+            "Output 15 Contoh": EXAMPLES_FILE,
+            "Baris Awal Dataset Berlabel": total_awal,
+            "Baris Valid Sentimen": total_valid_sentimen,
+            "Baris Akhir (text_clean != '')": total_akhir,
+            "Rata-rata Kata Sebelum": f"{avg_words_before:.2f} kata/komentar",
+            "Rata-rata Kata Sesudah": f"{avg_words_after:.2f} kata/komentar",
+        },
+        sections={
+            "Distribusi Sentimen Data Bersih": format_distribution(df_clean["llm_sentiment"]),
+        },
+    )
 
     print("=== RINGKASAN PREPROCESSING TEKS (SOAL 3) ===")
-    print(f"Durasi                        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)")
+    print(f"Durasi                        : {elapsed_hms} ({elapsed_sec:.2f} detik)")
     print(f"File input                    : {input_path}")
     print(f"Kamus alay lokal              : {KAMUS_ALAY_FILE} ({len(slang_dict)} entri)")
     print(f"Baris awal dataset berlabel   : {total_awal}")
@@ -295,11 +295,11 @@ def main():
     print(f"Rata-rata kata sebelum        : {avg_words_before:.2f} kata/komentar")
     print(f"Rata-rata kata sesudah        : {avg_words_after:.2f} kata/komentar")
     print(f"Dataset bersih tersimpan di   : {CLEAN_DATA_FILE}")
-    print(f"15 contoh tersimpan di        : {examples_path}")
-    print(f"Log statistik tersimpan di    : {log_path}\n")
+    print(f"15 contoh tersimpan di        : {EXAMPLES_FILE}")
+    print(f"Log statistik tersimpan di    : {STATS_LOG_FILE}\n")
 
     print("=== 10 CONTOH PERBANDINGAN PREPROCESSING ===")
-    for idx, row in df_examples.head(10).iterrows():
+    for _, row in df_examples.head(10).iterrows():
         print(f"[{row['user_id_anon']} | {row['llm_sentiment']}]")
         print(f"  Sebelum : {row['text_sebelum']}")
         print(f"  Setelah : {row['text_setelah']}")

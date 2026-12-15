@@ -1,27 +1,32 @@
-import os
-import re
-import json
-import time
+# Cara menjalankan:
+#   python run.py label
+#   python run.py 02b
+
 from datetime import datetime
+import json
+from pathlib import Path
+import re
+import time
+
 import pandas as pd
-from openai import OpenAI
-from dotenv import load_dotenv
 
-# Load environment variables from .env file
-load_dotenv()
-
-# Ambil API Key dari environment variable (atau isi sementara untuk uji lokal)
-NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
-
-if NVIDIA_API_KEY is None:
-    raise ValueError("NVIDIA_API_KEY tidak ditemukan di environment variables. Pastikan .env sudah benar.")
-
-client = OpenAI(
-    base_url="https://integrate.api.nvidia.com/v1",
-    api_key=NVIDIA_API_KEY
+from scripts.config import (
+    LABELED_DATA_FILE,
+    LLM_MODEL,
+    LLM_RESPONSE_LOG_FILE,
+    LOG_DIR,
+    RAW_DATA_FILE,
+)
+from scripts.utils import (
+    create_llm_client,
+    format_distribution,
+    score_to_sentiment,
+    write_stats_log,
 )
 
-MODEL_NAME = os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+DIST_LOG_FILE = LOG_DIR / "02b_distribusi_sentimen.log"
+CHECKPOINT_EVERY = 25
+SLEEP_SECONDS = 1.5
 
 SYSTEM_PROMPT = """Kamu adalah analis sentimen media sosial berbahasa Indonesia.
 Tugasmu adalah menilai sentimen komentar YouTube terkait penggunaan AI di kampus dan tempat kerja.
@@ -44,64 +49,57 @@ WAJIB balas HANYA dalam format JSON valid tanpa teks tambahan:
 {"score": 3, "sentiment": "netral", "alasan": "penjelasan maksimal 10 kata"}
 """
 
-INPUT_FILE = "data/01_dataset_ai_raw_anon.csv"
-OUTPUT_FILE = "data/02b_dataset_ai_labeled.csv"
-LOG_FILE = "log/02b_llm_response_log.jsonl"
-DIST_LOG_FILE = "log/02b_distribusi_sentimen.log"
 
-
-def write_llm_log(record: dict, log_path: str = LOG_FILE):
-    """Menyimpan satu entri log respons LLM ke file JSONL secara real-time."""
+def write_llm_log(record: dict, log_path: Path = LLM_RESPONSE_LOG_FILE) -> None:
+    """Simpan satu entri log respons LLM ke file JSONL secara real-time."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def label_with_nemotron(row_idx, user_id, text):
+def label_with_llm(client, row_idx: int, user_id: str, text: str) -> tuple[int | None, str, str]:
+    """Kirim satu komentar ke API LLM dan kembalikan (score, sentiment, alasan)."""
     timestamp = datetime.now().isoformat(timespec="seconds")
-    raw_out = None
-    usage_info = None
+    raw_out: str | None = None
+    usage_info: dict[str, int] | None = None
 
     try:
+        # Panggil API LLM dengan mode thinking dinonaktifkan agar respons langsung berupa JSON
         response = client.chat.completions.create(
-            model=MODEL_NAME,
+            model=LLM_MODEL,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"Komentar: {text}"}
+                {"role": "user", "content": f"Komentar: {text}"},
             ],
             temperature=0.0,
             max_tokens=512,
-            extra_body={
-                "chat_template_kwargs": {
-                    "enable_thinking": False
-                }
-            }
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         )
         choice = response.choices[0]
         finish_reason = getattr(choice, "finish_reason", None)
         msg = choice.message
 
         # Ambil content secara aman; fallback ke reasoning_content jika content bernilai None
-        content_text = msg.content if msg.content is not None else getattr(msg, "reasoning_content", None)
+        content_text = (
+            msg.content if msg.content is not None else getattr(msg, "reasoning_content", None)
+        )
         raw_out = content_text.strip() if isinstance(content_text, str) else ""
 
+        # Catat penggunaan token untuk pemantauan biaya/kuota
         if getattr(response, "usage", None):
             usage_info = {
                 "prompt_tokens": response.usage.prompt_tokens,
                 "completion_tokens": response.usage.completion_tokens,
-                "total_tokens": response.usage.total_tokens
+                "total_tokens": response.usage.total_tokens,
             }
 
+        # Ekstrak objek JSON dari respons LLM dan petakan skor 1-5 ke label sentimen
         match = re.search(r"\{.*\}", raw_out, re.DOTALL)
         if match:
             data = json.loads(match.group(0))
             score = max(1, min(5, int(round(float(data.get("score", 3))))))
-            if score <= 2:
-                sent = "negatif"
-            elif score >= 4:
-                sent = "positif"
-            else:
-                sent = "netral"
-            alasan = data.get("alasan", "")
+            sentiment = score_to_sentiment(score)
+            alasan = str(data.get("alasan", ""))
 
             write_llm_log({
                 "timestamp": timestamp,
@@ -111,10 +109,10 @@ def label_with_nemotron(row_idx, user_id, text):
                 "finish_reason": finish_reason,
                 "input_text": text,
                 "raw_response": raw_out,
-                "parsed": {"score": score, "sentiment": sent, "alasan": alasan},
-                "usage": usage_info
+                "parsed": {"score": score, "sentiment": sentiment, "alasan": alasan},
+                "usage": usage_info,
             })
-            return score, sent, alasan
+            return score, sentiment, alasan
 
         write_llm_log({
             "timestamp": timestamp,
@@ -125,11 +123,11 @@ def label_with_nemotron(row_idx, user_id, text):
             "input_text": text,
             "raw_response": raw_out,
             "error": f"JSON parse failed (finish_reason={finish_reason})",
-            "usage": usage_info
+            "usage": usage_info,
         })
         return None, "error", f"JSON parse failed ({finish_reason})"
 
-    except Exception as e:
+    except Exception as exc:
         write_llm_log({
             "timestamp": timestamp,
             "row_idx": int(row_idx),
@@ -137,58 +135,69 @@ def label_with_nemotron(row_idx, user_id, text):
             "status": "api_error",
             "input_text": text,
             "raw_response": raw_out,
-            "error": str(e)
+            "error": str(exc),
         })
-        return None, "error", str(e)
+        return None, "error", str(exc)
 
-# Muat data & cek checkpoint
-start_time = datetime.now()
-if os.path.exists(OUTPUT_FILE):
-    df_work = pd.read_csv(OUTPUT_FILE)
-    print("Melanjutkan dari checkpoint sebelumnya...")
-else:
-    df_work = pd.read_csv(INPUT_FILE)
-    df_work["llm_score"] = None
-    df_work["llm_sentiment"] = None
-    df_work["llm_alasan"] = None
 
-for idx, row in df_work.iterrows():
-    if pd.notna(row["llm_sentiment"]) and row["llm_sentiment"] != "error":
-        continue
+def main() -> None:
+    start_time = datetime.now()
+    client = create_llm_client()
 
-    score, sent, alasan = label_with_nemotron(idx, row["user_id_anon"], row["text_anon"])
-    df_work.at[idx, "llm_score"] = score
-    df_work.at[idx, "llm_sentiment"] = sent
-    df_work.at[idx, "llm_alasan"] = alasan
+    # 1. Muat dataset & lanjutkan dari checkpoint jika sudah tersedia
+    if LABELED_DATA_FILE.exists():
+        df_work = pd.read_csv(LABELED_DATA_FILE)
+        print("Melanjutkan dari checkpoint sebelumnya...")
+    else:
+        if not RAW_DATA_FILE.exists():
+            raise FileNotFoundError(f"File input tidak ditemukan: {RAW_DATA_FILE}")
+        df_work = pd.read_csv(RAW_DATA_FILE)
+        df_work["llm_score"] = None
+        df_work["llm_sentiment"] = None
+        df_work["llm_alasan"] = None
 
-    if (idx + 1) % 25 == 0:
-        df_work.to_csv(OUTPUT_FILE, index=False)
-        print(f"Checkpoint tersimpan: {idx + 1}/{len(df_work)} baris diproses.")
+    # 2. Proses pelabelan baris per baris dengan checkpoint berkala
+    LABELED_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    for idx, row in df_work.iterrows():
+        if pd.notna(row["llm_sentiment"]) and row["llm_sentiment"] != "error":
+            continue
 
-    time.sleep(1.5)
+        score, sentiment, alasan = label_with_llm(
+            client, idx, row["user_id_anon"], row["text_anon"]
+        )
+        df_work.at[idx, "llm_score"] = score
+        df_work.at[idx, "llm_sentiment"] = sentiment
+        df_work.at[idx, "llm_alasan"] = alasan
 
-df_work.to_csv(OUTPUT_FILE, index=False)
-end_time = datetime.now()
-elapsed = end_time - start_time
-elapsed_hms = str(elapsed).split(".")[0]
+        if (idx + 1) % CHECKPOINT_EVERY == 0:
+            df_work.to_csv(LABELED_DATA_FILE, index=False)
+            print(f"Checkpoint tersimpan: {idx + 1}/{len(df_work)} baris diproses.")
 
-dist_counts = df_work["llm_sentiment"].value_counts(dropna=False)
-dist_pct = (df_work["llm_sentiment"].value_counts(normalize=True, dropna=False) * 100).round(2)
+        time.sleep(SLEEP_SECONDS)
 
-os.makedirs(os.path.dirname(DIST_LOG_FILE), exist_ok=True)
-with open(DIST_LOG_FILE, "w", encoding="utf-8") as f:
-    f.write(f"Waktu Mulai   : {start_time.isoformat(timespec='seconds')}\n")
-    f.write(f"Waktu Selesai : {end_time.isoformat(timespec='seconds')}\n")
-    f.write(f"Durasi        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)\n")
-    f.write(f"Model         : {MODEL_NAME}\n")
-    f.write(f"Input         : {INPUT_FILE}\n")
-    f.write(f"Output        : {OUTPUT_FILE}\n")
-    f.write(f"Total data    : {len(df_work)}\n\n")
-    f.write("Distribusi Sentimen:\n")
-    for label, count in dist_counts.items():
-        f.write(f"- {label}: {count} ({dist_pct[label]}%)\n")
+    # 3. Simpan hasil akhir & catat statistik distribusi sentimen ke file log
+    df_work.to_csv(LABELED_DATA_FILE, index=False)
+    end_time = datetime.now()
+    elapsed_hms, elapsed_sec = write_stats_log(
+        log_path=DIST_LOG_FILE,
+        start_time=start_time,
+        end_time=end_time,
+        metadata={
+            "Model": LLM_MODEL,
+            "Input": RAW_DATA_FILE,
+            "Output": LABELED_DATA_FILE,
+            "Total Data": len(df_work),
+        },
+        sections={
+            "Distribusi Sentimen": format_distribution(df_work["llm_sentiment"]),
+        },
+    )
 
-print(f"\nSelesai dalam {elapsed_hms} ({elapsed.total_seconds():.2f} detik)! Distribusi sentimen:")
-print(dist_counts)
-print(f"Log respons tersimpan di: {LOG_FILE}")
-print(f"Statistik distribusi tersimpan di: {DIST_LOG_FILE}")
+    print(f"\nSelesai dalam {elapsed_hms} ({elapsed_sec:.2f} detik)! Distribusi sentimen:")
+    print(df_work["llm_sentiment"].value_counts(dropna=False))
+    print(f"Log respons tersimpan di: {LLM_RESPONSE_LOG_FILE}")
+    print(f"Statistik distribusi tersimpan di: {DIST_LOG_FILE}")
+
+
+if __name__ == "__main__":
+    main()

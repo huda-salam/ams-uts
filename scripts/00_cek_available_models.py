@@ -1,25 +1,22 @@
-import os
-from anyio import Path
-from openai import OpenAI
-from dotenv import load_dotenv
+# Cara menjalankan:
+#   python run.py models
+#   python run.py 00
 
-env_path =  ".env"
-load_dotenv(dotenv_path=env_path)
+from scripts.utils import create_llm_client
 
-base_url="https://integrate.api.nvidia.com/v1"
-api_key=os.getenv("NVIDIA_API_KEY")
+KEYWORDS = ("nemotron", "llama")
 
-print("API key:", api_key)
 
-if api_key is None:
-    raise ValueError("NVIDIA_API_KEY tidak ditemukan di environment variables. Pastikan .env sudah benar.")
+def main() -> None:
+    """Tampilkan daftar model Nemotron/Llama yang tersedia pada endpoint NVIDIA NIM."""
+    client = create_llm_client()
+    models = client.models.list()
 
-client = OpenAI(
-    base_url=base_url,
-    api_key=api_key
-)
+    print("=== MODEL TERSEDIA (NEMOTRON / LLAMA) ===")
+    for model in models.data:
+        if any(kw in model.id.lower() for kw in KEYWORDS):
+            print(f"- {model.id}")
 
-models = client.models.list()
-for m in models.data:
-    if "nemotron" in m.id.lower() or "llama" in m.id.lower():
-        print(m.id)
+
+if __name__ == "__main__":
+    main()
