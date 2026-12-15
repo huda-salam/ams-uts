@@ -48,10 +48,20 @@ TASKS = {
         "script": SCRIPTS_DIR / "04_modeling.py",
         "desc": "Split data 80:20, TF-IDF, dan pelatihan model NB, SVM, & LR",
     },
+    "train-tuned": {
+        "alias": "04b",
+        "script": SCRIPTS_DIR / "04b_modeling_tuned.py",
+        "desc": "Modeling tuned (TF-IDF ringkas, class weight & undersampling)",
+    },
     "evaluate": {
         "alias": "05",
         "script": SCRIPTS_DIR / "05_evaluasi.py",
         "desc": "Evaluasi 3 model, error analysis, & visualisasi insight",
+    },
+    "evaluate-tuned": {
+        "alias": "05b",
+        "script": SCRIPTS_DIR / "05b_evaluasi_tuned.py",
+        "desc": "Evaluasi model tuned & perbandingan dengan baseline",
     },
 }
 

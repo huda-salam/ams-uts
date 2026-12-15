@@ -15,6 +15,7 @@ VALIDASI_SAMPLE_DIR = DATA_DIR / "validasi_sample"
 
 OUTPUT_DIR = ROOT_DIR / "03_outputs"
 MODELS_DIR = OUTPUT_DIR / "models"
+MODELS_TUNED_DIR = OUTPUT_DIR / "models_tuned"
 TABLES_DIR = OUTPUT_DIR / "tables"
 FIGURES_DIR = OUTPUT_DIR / "figures"
 
