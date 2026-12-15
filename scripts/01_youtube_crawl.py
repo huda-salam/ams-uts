@@ -1,7 +1,11 @@
+import os
 import re
 import pandas as pd
 from itertools import islice
+from dotenv import load_dotenv
 from youtube_comment_downloader import YoutubeCommentDownloader, SORT_BY_POPULAR
+
+load_dotenv()
 
 # Daftar 6 video (3 Edukasi/Pemanfaatan AI, 3 Dampak/Ancaman AI)
 videos = [
@@ -15,7 +19,7 @@ videos = [
 
 downloader = YoutubeCommentDownloader()
 rows = []
-LIMIT_PER_VIDEO = 20  # Ubah jika ingin lebih banyak
+LIMIT_PER_VIDEO = int(os.getenv("LIMIT_PER_VIDEO", 20))
 
 for v in videos:
     url = f"https://www.youtube.com/watch?v={v['id']}"
