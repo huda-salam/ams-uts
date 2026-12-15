@@ -27,25 +27,27 @@ SYSTEM_PROMPT = """Kamu adalah analis sentimen media sosial berbahasa Indonesia.
 Tugasmu adalah menilai sentimen komentar YouTube terkait penggunaan AI di kampus dan tempat kerja.
 
 Aturan penilaian:
-1. Berikan skor kontinu antara 0.00 sampai 1.00:
-   - 0.00 - 0.35 = negatif (ketakutan, penolakan, kritik keras, sarkasme negatif, pesimis)
-   - 0.36 - 0.65 = netral (pertanyaan, opini seimbang/campuran, informatif, tidak memihak)
-   - 0.66 - 1.00 = positif (dukungan, antusias, terbantu, optimis)
+1. Berikan skor bilangan bulat antara 1 sampai 5:
+   - 1 = sangat negatif (penolakan keras, ketakutan besar, kritik tajam, pesimis ekstrem)
+   - 2 = negatif (kritik, kekhawatiran, keraguan, sarkasme negatif)
+   - 3 = netral (pertanyaan, opini seimbang/campuran, informatif, tidak memihak)
+   - 4 = positif (dukungan, terbantu, optimis)
+   - 5 = sangat positif (sangat antusias, pujian kuat, sangat terbantu)
 2. Pahami konteks bahasa gaul, emoji, negasi, dan SARKASME.
 
 Contoh:
-- "AI ngebantu banget buat belajar coding dari nol, makasih bang!" -> {"score": 0.90, "sentiment": "positif", "alasan": "Merasa terbantu dan antusias"}
-- "Keren banget AI, bentar lagi kita semua nganggur massal nih wkwk" -> {"score": 0.20, "sentiment": "negatif", "alasan": "Sarkasme berisi kekhawatiran kehilangan pekerjaan"}
-- "AI bagus sih buat kerja cepat, tapi tetap harus dicek ulang biar gak halu" -> {"score": 0.50, "sentiment": "netral", "alasan": "Opini seimbang antara manfaat dan risiko"}
+- "AI ngebantu banget buat belajar coding dari nol, makasih bang!" -> {"score": 5, "sentiment": "positif", "alasan": "Merasa sangat terbantu dan antusias"}
+- "Keren banget AI, bentar lagi kita semua nganggur massal nih wkwk" -> {"score": 2, "sentiment": "negatif", "alasan": "Sarkasme berisi kekhawatiran kehilangan pekerjaan"}
+- "AI bagus sih buat kerja cepat, tapi tetap harus dicek ulang biar gak halu" -> {"score": 3, "sentiment": "netral", "alasan": "Opini seimbang antara manfaat dan risiko"}
 
 WAJIB balas HANYA dalam format JSON valid tanpa teks tambahan:
-{"score": 0.50, "sentiment": "netral", "alasan": "penjelasan maksimal 10 kata"}
+{"score": 3, "sentiment": "netral", "alasan": "penjelasan maksimal 10 kata"}
 """
 
 INPUT_FILE = "data/01_dataset_ai_raw_anon.csv"
-OUTPUT_FILE = "data/02_dataset_ai_labeled.csv"
-LOG_FILE = "log/02_llm_response_log.jsonl"
-DIST_LOG_FILE = "log/02_distribusi_sentimen.log"
+OUTPUT_FILE = "data/03_dataset_ai_labeled.csv"
+LOG_FILE = "log/03_llm_response_log.jsonl"
+DIST_LOG_FILE = "log/03_distribusi_sentimen.log"
 
 
 def write_llm_log(record: dict, log_path: str = LOG_FILE):
@@ -92,10 +94,10 @@ def label_with_nemotron(row_idx, user_id, text):
         match = re.search(r"\{.*\}", raw_out, re.DOTALL)
         if match:
             data = json.loads(match.group(0))
-            score = float(data.get("score", 0.5))
-            if score <= 0.35:
+            score = max(1, min(5, int(round(float(data.get("score", 3))))))
+            if score <= 2:
                 sent = "negatif"
-            elif score >= 0.66:
+            elif score >= 4:
                 sent = "positif"
             else:
                 sent = "netral"
