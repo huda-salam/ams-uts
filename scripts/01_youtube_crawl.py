@@ -38,8 +38,12 @@ for v in videos:
 df = pd.DataFrame(rows)
 print(f"\nTotal komentar mentah: {len(df)}")
 
-# 1. Hapus komentar kosong & duplikat teks
-df["text_raw"] = df["text_raw"].astype(str).str.strip()
+# 1. Filter hanya karakter ASCII (hapus emoji, ikon, gambar, dll.), lalu hapus komentar kosong & duplikat
+def filter_ascii(text):
+    text = re.sub(r"[^\x20-\x7E\n\r\t]+", " ", str(text))  # Sisakan hanya ASCII printable & whitespace
+    return re.sub(r"\s+", " ", text).strip()
+
+df["text_raw"] = df["text_raw"].apply(filter_ascii)
 df = df[df["text_raw"].str.len() >= 10]  # Buang komentar terlalu pendek/spam
 df = df.drop_duplicates(subset=["text_raw"]).reset_index(drop=True)
 
@@ -56,7 +60,7 @@ df["text_anon"] = df["text_raw"].apply(mask_sensitive)
 
 # Hapus kolom author_raw dan text_raw agar dataset bersih dari data pribadi
 df_clean_raw = df[["user_id_anon", "video_id", "kategori_video", "kanal", "time_text", "likes", "text_anon"]]
-df_clean_raw.to_csv("dataset_ai_raw_anon.csv", index=False)
+df_clean_raw.to_csv("data/dataset_ai_raw_anon.csv", index=False)
 
 print(f"Total komentar unik setelah deduplikasi & anonimisasi: {len(df_clean_raw)}")
 df_clean_raw.head()
