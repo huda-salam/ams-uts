@@ -2,6 +2,7 @@
 #   python run.py evaluate
 #   python run.py 05
 
+from datetime import datetime
 import joblib
 import matplotlib
 matplotlib.use("Agg")
@@ -21,6 +22,7 @@ from scripts.config import *  # noqa: F403
 
 
 def main():
+    start_time = datetime.now()
     models_dir = OUTPUT_DIR / "models"
     tables_dir = OUTPUT_DIR / "tables"
     figures_dir = OUTPUT_DIR / "figures"
@@ -234,6 +236,26 @@ def main():
             print(f"  Teks Asli  : {row['text_anon']}")
             print(f"  Teks Clean : {row['text_clean']}")
 
+    end_time = datetime.now()
+    elapsed = end_time - start_time
+    elapsed_hms = str(elapsed).split(".")[0]
+
+    log_path = LOG_DIR / "05_statistik_evaluasi.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, "w", encoding="utf-8") as f:
+        f.write(f"Waktu Mulai         : {start_time.isoformat(timespec='seconds')}\n")
+        f.write(f"Waktu Selesai       : {end_time.isoformat(timespec='seconds')}\n")
+        f.write(f"Durasi              : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)\n")
+        f.write(f"Dataset Bersih      : {CLEAN_DATA_FILE} ({len(df_clean)} baris)\n")
+        f.write(f"Jumlah Data Uji     : {len(y_test)}\n")
+        f.write(f"Model Terbaik       : {best_model_name} (F1_Macro={best_row['F1_Macro']})\n")
+        f.write(f"Error Analysis      : {len(df_correct)} benar, {len(df_wrong)} salah\n\n")
+        f.write("Ringkasan Evaluasi 3 Model:\n")
+        f.write(df_summary.to_string(index=False) + "\n\n")
+        f.write("Artefak Evaluasi Tersimpan:\n")
+        for p in [summary_path, detail_path, err_path, cm_path, dist_path, *([kat_path] if kat_path else [])]:
+            f.write(f"- {p}\n")
+
     print("\n=== ARTEFAK EVALUASI TERSIMPAN ===")
     print(f"- {summary_path}")
     print(f"- {detail_path}")
@@ -242,6 +264,8 @@ def main():
     print(f"- {dist_path}")
     if kat_path:
         print(f"- {kat_path}")
+    print(f"- {log_path}")
+    print(f"\nSelesai dalam {elapsed_hms} ({elapsed.total_seconds():.2f} detik)!")
 
 
 if __name__ == "__main__":

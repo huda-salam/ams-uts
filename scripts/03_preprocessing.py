@@ -5,6 +5,7 @@
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 import pandas as pd
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
@@ -15,6 +16,7 @@ from scripts.config import (
     DATA_DIR,
     KAMUS_ALAY_FILE,
     LABELED_DATA_FILE,
+    LOG_DIR,
     OUTPUT_DIR,
 )
 
@@ -214,6 +216,7 @@ def select_diverse_samples(df: pd.DataFrame, n: int = 15) -> pd.DataFrame:
 
 
 def main():
+    start_time = datetime.now()
     input_path = resolve_input_file()
     df = pd.read_csv(input_path)
     total_awal = len(df)
@@ -256,7 +259,34 @@ def main():
     examples_path.parent.mkdir(parents=True, exist_ok=True)
     df_examples.to_csv(examples_path, index=False)
 
+    end_time = datetime.now()
+    elapsed = end_time - start_time
+    elapsed_hms = str(elapsed).split(".")[0]
+
+    sent_counts = df_clean["llm_sentiment"].value_counts()
+    sent_pct = (df_clean["llm_sentiment"].value_counts(normalize=True) * 100).round(2)
+
+    log_path = LOG_DIR / "03_statistik_preprocessing.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, "w", encoding="utf-8") as f:
+        f.write(f"Waktu Mulai                   : {start_time.isoformat(timespec='seconds')}\n")
+        f.write(f"Waktu Selesai                 : {end_time.isoformat(timespec='seconds')}\n")
+        f.write(f"Durasi                        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)\n")
+        f.write(f"File Input                    : {input_path}\n")
+        f.write(f"Kamus Alay Lokal              : {KAMUS_ALAY_FILE} ({len(slang_dict)} entri)\n")
+        f.write(f"Output Dataset Bersih         : {CLEAN_DATA_FILE}\n")
+        f.write(f"Output 15 Contoh              : {examples_path}\n")
+        f.write(f"Baris Awal Dataset Berlabel   : {total_awal}\n")
+        f.write(f"Baris Valid Sentimen          : {total_valid_sentimen}\n")
+        f.write(f"Baris Akhir (text_clean != ''): {total_akhir}\n")
+        f.write(f"Rata-rata Kata Sebelum        : {avg_words_before:.2f} kata/komentar\n")
+        f.write(f"Rata-rata Kata Sesudah        : {avg_words_after:.2f} kata/komentar\n\n")
+        f.write("Distribusi Sentimen Data Bersih:\n")
+        for label, count in sent_counts.items():
+            f.write(f"- {label}: {count} ({sent_pct[label]}%)\n")
+
     print("=== RINGKASAN PREPROCESSING TEKS (SOAL 3) ===")
+    print(f"Durasi                        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)")
     print(f"File input                    : {input_path}")
     print(f"Kamus alay lokal              : {KAMUS_ALAY_FILE} ({len(slang_dict)} entri)")
     print(f"Baris awal dataset berlabel   : {total_awal}")
@@ -265,7 +295,8 @@ def main():
     print(f"Rata-rata kata sebelum        : {avg_words_before:.2f} kata/komentar")
     print(f"Rata-rata kata sesudah        : {avg_words_after:.2f} kata/komentar")
     print(f"Dataset bersih tersimpan di   : {CLEAN_DATA_FILE}")
-    print(f"15 contoh tersimpan di        : {examples_path}\n")
+    print(f"15 contoh tersimpan di        : {examples_path}")
+    print(f"Log statistik tersimpan di    : {log_path}\n")
 
     print("=== 10 CONTOH PERBANDINGAN PREPROCESSING ===")
     for idx, row in df_examples.head(10).iterrows():
