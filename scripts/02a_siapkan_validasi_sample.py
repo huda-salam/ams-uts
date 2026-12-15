@@ -51,7 +51,7 @@ def main():
         df_out["human_score"] = ""   # Diisi skor bulat 1-5 (3 = netral)
         df_out["human_alasan"] = ""  # Opsional
 
-        out_path = os.path.join(OUTPUT_DIR, f"02_validasi_sample_{i + 1}.csv")
+        out_path = os.path.join(OUTPUT_DIR, f"02a_validasi_sample_{i + 1}.csv")
         df_out.to_csv(out_path, index=False)
         print(f"Tersimpan: {out_path} ({len(df_out)} baris)")
 

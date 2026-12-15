@@ -3,8 +3,9 @@
 Proyek ini berisi pipeline pengumpulan dan pelabelan sentimen komentar YouTube berbahasa Indonesia terkait penggunaan AI di kampus dan tempat kerja (kategori **edukasi/pemanfaatan** dan **dampak/ancaman**), menggunakan:
 
 1. **Crawling & Anonimisasi** ([scripts/01_youtube_crawl.py](scripts/01_youtube_crawl.py)) — Mengambil komentar dari 6 video YouTube, menyaring karakter non-ASCII/emoji/ikon, merapikan newline dan spasi, melakukan deduplikasi, serta menyamarkan data sensitif (`@mention`, nomor HP, email).
-2. **Penyiapan Sampel Validasi HITL** ([scripts/02_siapkan_validasi_sample.py](scripts/02_siapkan_validasi_sample.py)) — Mengambil 40 komentar acak secara *stratified* (20 `edukasi_pemanfaatan`, 20 `dampak_ancaman`) lalu membaginya ke 4 file di `data/validasi_sample/` (@ 10 komentar) untuk validasi *human-in-the-loop* (skor bulat `1–5`, `3` = netral).
-3. **Pelabelan Sentimen LLM** ([scripts/03_labelling_using_llm.py](scripts/03_labelling_using_llm.py)) — Melabeli sentimen (`negatif`, `netral`, `positif`) beserta skor bilangan bulat (`1–5`, dengan `3` = netral) menggunakan model LLM (default `nvidia/nemotron-3.5-lightning-30b-a3b`) melalui API NVIDIA NIM, lengkap dengan checkpoint dan pencatatan log.
+2. **Penyiapan Sampel Validasi HITL** ([scripts/02a_siapkan_validasi_sample.py](scripts/02a_siapkan_validasi_sample.py)) — Mengambil 40 komentar acak secara *stratified* (20 `edukasi_pemanfaatan`, 20 `dampak_ancaman`) lalu membaginya ke 4 file di `data/validasi_sample/` (@ 10 komentar) untuk validasi *human-in-the-loop* (skor bulat `1–5`, `3` = netral).
+3. **Pelabelan Sentimen LLM** ([scripts/02b_labelling_using_llm.py](scripts/02b_labelling_using_llm.py)) — Melabeli sentimen (`negatif`, `netral`, `positif`) beserta skor bilangan bulat (`1–5`, dengan `3` = netral) menggunakan model LLM (default `nvidia/nemotron-3.5-lightning-30b-a3b`) melalui API NVIDIA NIM, lengkap dengan checkpoint dan pencatatan log.
+4. **Evaluasi Agreement Rate & Bias (HITL vs LLM)** ([scripts/02c_evaluasi_agreement.py](scripts/02c_evaluasi_agreement.py)) — Menghitung *exact agreement*, *tolerance ±1 agreement*, *polarity agreement*, MAE, kecenderungan bias skor LLM vs manusia, serta daftar perbedaan kasus ke `log/02c_evaluasi_agreement.log`.
 
 ## Struktur Proyek
 
@@ -17,8 +18,9 @@ Proyek ini berisi pipeline pengumpulan dan pelabelan sentimen komentar YouTube b
 └── scripts/
     ├── 00_cek_available_models.py      # Cek daftar model Nemotron/Llama di NVIDIA NIM
     ├── 01_youtube_crawl.py             # Crawling, filtering, dan anonimisasi komentar
-    ├── 02_siapkan_validasi_sample.py   # Penyiapan 4 file sampel validasi HITL
-    └── 03_labelling_using_llm.py         # Pelabelan sentimen menggunakan LLM
+    ├── 02a_siapkan_validasi_sample.py  # Penyiapan 4 file sampel validasi HITL
+    ├── 02b_labelling_using_llm.py        # Pelabelan sentimen menggunakan LLM
+    └── 02c_evaluasi_agreement.py       # Evaluasi agreement rate & bias HITL vs LLM
 ```
 
 ## Penyiapan Lingkungan Percobaan (`venv`)
@@ -108,11 +110,16 @@ Pastikan virtual environment sudah aktif, lalu jalankan skrip secara berurutan:
    Output: `data/01_dataset_ai_raw_anon.csv` dan `log/01_statistik_crawl.log`.
 3. **Penyiapan sampel validasi HITL (4 file @ 10 komentar):**
    ```bash
-   python scripts/02_siapkan_validasi_sample.py
+   python scripts/02a_siapkan_validasi_sample.py
    ```
-   Output: `data/validasi_sample/02_validasi_sample_1.csv` s.d. `02_validasi_sample_4.csv`.
+   Output: `data/validasi_sample/02a_validasi_sample_1.csv` s.d. `02a_validasi_sample_4.csv`.
 4. **Pelabelan sentimen dengan LLM:**
    ```bash
-   python scripts/03_labelling_using_llm.py
+   python scripts/02b_labelling_using_llm.py
    ```
-   Output: `data/03_dataset_ai_labeled.csv`, `log/03_llm_response_log.jsonl`, dan `log/03_distribusi_sentimen.log`.
+   Output: `data/02b_dataset_ai_labeled.csv`, `log/02b_llm_response_log.jsonl`, dan `log/02b_distribusi_sentimen.log`.
+5. **Evaluasi agreement rate & analisis bias (setelah `human_score` pada sampel diisi):**
+   ```bash
+   python scripts/02c_evaluasi_agreement.py
+   ```
+   Output: `log/02c_evaluasi_agreement.log`.
