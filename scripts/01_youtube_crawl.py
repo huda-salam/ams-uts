@@ -38,12 +38,14 @@ for v in videos:
 df = pd.DataFrame(rows)
 print(f"\nTotal komentar mentah: {len(df)}")
 
-# 1. Filter hanya karakter ASCII (hapus emoji, ikon, gambar, dll.), lalu hapus komentar kosong & duplikat
-def filter_ascii(text):
+# 1. Filter hanya karakter ASCII (hapus emoji, ikon, gambar, dll.), rapikan newline & spasi, lalu hapus komentar kosong & duplikat
+def filter_ascii_remove_crlf_spasi_ganda(text):
     text = re.sub(r"[^\x20-\x7E\n\r\t]+", " ", str(text))  # Sisakan hanya ASCII printable & whitespace
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"[\r\n]+", " ", text)                   # Ganti newline/linefeed menjadi spasi
+    text = re.sub(r"\s+", " ", text).strip()               # Ganti spasi ganda/berlebih menjadi spasi tunggal
+    return text
 
-df["text_raw"] = df["text_raw"].apply(filter_ascii)
+df["text_raw"] = df["text_raw"].apply(filter_ascii_remove_crlf_spasi_ganda)
 df = df[df["text_raw"].str.len() >= 10]  # Buang komentar terlalu pendek/spam
 df = df.drop_duplicates(subset=["text_raw"]).reset_index(drop=True)
 
