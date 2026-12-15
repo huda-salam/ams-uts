@@ -68,7 +68,7 @@ df["text_anon"] = df["text_raw"].apply(mask_sensitive)
 df_clean_raw = df[["user_id_anon", "video_id", "kategori_video", "kanal", "time_text", "likes", "text_anon"]]
 
 # Simpan dataset bersih ke CSV
-df_clean_raw.to_csv("data/dataset_ai_raw_anon.csv", index=False)
+df_clean_raw.to_csv("data/01_dataset_ai_raw_anon.csv", index=False)
 
 print(f"Total komentar unik setelah deduplikasi & anonimisasi: {len(df_clean_raw)}")
 df_clean_raw.head()

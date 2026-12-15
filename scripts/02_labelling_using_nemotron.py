@@ -42,9 +42,10 @@ WAJIB balas HANYA dalam format JSON valid tanpa teks tambahan:
 {"score": 0.50, "sentiment": "netral", "alasan": "penjelasan maksimal 10 kata"}
 """
 
-INPUT_FILE = "dataset_ai_raw_anon_sedikit.csv"
-OUTPUT_FILE = "dataset_ai_labeled_nemotron.csv"
-LOG_FILE = "nemotron_response_log.jsonl"
+INPUT_FILE = "data/01_dataset_ai_raw_anon.csv"
+OUTPUT_FILE = "data/02_dataset_ai_labeled.csv"
+LOG_FILE = "log/02_llm_response_log.jsonl"
+DIST_LOG_FILE = "log/02_distribusi_sentimen.log"
 
 
 def write_llm_log(record: dict, log_path: str = LOG_FILE):
@@ -66,7 +67,12 @@ def label_with_nemotron(row_idx, user_id, text):
                 {"role": "user", "content": f"Komentar: {text}"}
             ],
             temperature=0.0,
-            max_tokens=512  # Dinaikkan agar tidak terpotong oleh reasoning token
+            max_tokens=512,
+            extra_body={
+                "chat_template_kwargs": {
+                    "enable_thinking": False
+                }
+            }
         )
         choice = response.choices[0]
         finish_reason = getattr(choice, "finish_reason", None)
@@ -134,6 +140,7 @@ def label_with_nemotron(row_idx, user_id, text):
         return None, "error", str(e)
 
 # Muat data & cek checkpoint
+start_time = datetime.now()
 if os.path.exists(OUTPUT_FILE):
     df_work = pd.read_csv(OUTPUT_FILE)
     print("Melanjutkan dari checkpoint sebelumnya...")
@@ -159,6 +166,27 @@ for idx, row in df_work.iterrows():
     time.sleep(1.5)
 
 df_work.to_csv(OUTPUT_FILE, index=False)
-print("\nSelesai! Distribusi sentimen:")
-print(df_work["llm_sentiment"].value_counts())
+end_time = datetime.now()
+elapsed = end_time - start_time
+elapsed_hms = str(elapsed).split(".")[0]
+
+dist_counts = df_work["llm_sentiment"].value_counts(dropna=False)
+dist_pct = (df_work["llm_sentiment"].value_counts(normalize=True, dropna=False) * 100).round(2)
+
+os.makedirs(os.path.dirname(DIST_LOG_FILE), exist_ok=True)
+with open(DIST_LOG_FILE, "w", encoding="utf-8") as f:
+    f.write(f"Waktu Mulai   : {start_time.isoformat(timespec='seconds')}\n")
+    f.write(f"Waktu Selesai : {end_time.isoformat(timespec='seconds')}\n")
+    f.write(f"Durasi        : {elapsed_hms} ({elapsed.total_seconds():.2f} detik)\n")
+    f.write(f"Model         : {MODEL_NAME}\n")
+    f.write(f"Input         : {INPUT_FILE}\n")
+    f.write(f"Output        : {OUTPUT_FILE}\n")
+    f.write(f"Total data    : {len(df_work)}\n\n")
+    f.write("Distribusi Sentimen:\n")
+    for label, count in dist_counts.items():
+        f.write(f"- {label}: {count} ({dist_pct[label]}%)\n")
+
+print(f"\nSelesai dalam {elapsed_hms} ({elapsed.total_seconds():.2f} detik)! Distribusi sentimen:")
+print(dist_counts)
 print(f"Log respons tersimpan di: {LOG_FILE}")
+print(f"Statistik distribusi tersimpan di: {DIST_LOG_FILE}")
