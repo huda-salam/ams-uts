@@ -23,6 +23,19 @@ VIDEOS = [
     {"id": "Ewp4tgJG1sY", "kategori": "dampak_ancaman", "kanal": "Raymond Chin"},       # https://www.youtube.com/watch?v=Ewp4tgJG1sY
     {"id": "l_-ULA7MRUQ", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},         # https://www.youtube.com/watch?v=l_-ULA7MRUQ
     {"id": "waqKJZVAkn0", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},         # https://www.youtube.com/watch?v=waqKJZVAkn0
+
+    # --- Tambahan 4 video edukasi & pemanfaatan AI ---
+    {"id": "IBDlZvq4fjo", "kategori": "edukasi_pemanfaatan", "kanal": "WPU"},              # https://www.youtube.com/watch?v=IBDlZvq4fjo
+    {"id": "DHbDOOccQXI", "kategori": "edukasi_pemanfaatan", "kanal": "Freddie Kashawan"}, # https://www.youtube.com/watch?v=DHbDOOccQXI
+    {"id": "j0WzkPCjrNw", "kategori": "edukasi_pemanfaatan", "kanal": "Agusleo Halim"},    # https://www.youtube.com/watch?v=j0WzkPCjrNw
+    {"id": "46YUX0QHLIA", "kategori": "edukasi_pemanfaatan", "kanal": "Alvin Chandra"},    # https://www.youtube.com/watch?v=46YUX0QHLIA
+
+    # --- Tambahan 4 video dampak & ancaman AI ---
+    {"id": "aey4xkrz7zE", "kategori": "dampak_ancaman", "kanal": "Raymond Chin"},          # https://www.youtube.com/watch?v=aey4xkrz7zE
+    {"id": "YaM-Y8RT4us", "kategori": "dampak_ancaman", "kanal": "Rumah Editor"},          # https://www.youtube.com/watch?v=YaM-Y8RT4us
+    {"id": "l8qHTPQXDrg", "kategori": "dampak_ancaman", "kanal": "Deddy Corbuzier"},       # https://www.youtube.com/watch?v=l8qHTPQXDrg
+    {"id": "_FcHPrRY5zg", "kategori": "dampak_ancaman", "kanal": "Kok Bisa?"},             # https://www.youtube.com/watch?v=_FcHPrRY5zg
+
 ]
 
 
