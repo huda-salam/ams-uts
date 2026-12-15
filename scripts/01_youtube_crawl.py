@@ -5,12 +5,12 @@ from youtube_comment_downloader import YoutubeCommentDownloader, SORT_BY_POPULAR
 
 # Daftar 6 video (3 Edukasi/Pemanfaatan AI, 3 Dampak/Ancaman AI)
 videos = [
-    {"id": "avUsTRL5XS0", "kategori": "edukasi_pemanfaatan", "kanal": "Raymond Chin"},
-    {"id": "wAvlqGbaCw0", "kategori": "edukasi_pemanfaatan", "kanal": "MALAKA"},
-    {"id": "rXNHIddjN_Y", "kategori": "edukasi_pemanfaatan", "kanal": "WPU"},
-    {"id": "Ewp4tgJG1sY", "kategori": "dampak_ancaman", "kanal": "Raymond Chin"},
-    {"id": "l_-ULA7MRUQ", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},
-    {"id": "waqKJZVAkn0", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},
+    {"id": "avUsTRL5XS0", "kategori": "edukasi_pemanfaatan", "kanal": "Raymond Chin"},  # https://www.youtube.com/watch?v=avUsTRL5XS0
+    {"id": "wAvlqGbaCw0", "kategori": "edukasi_pemanfaatan", "kanal": "MALAKA"},        # https://www.youtube.com/watch?v=wAvlqGbaCw0
+    {"id": "rXNHIddjN_Y", "kategori": "edukasi_pemanfaatan", "kanal": "WPU"},           # https://www.youtube.com/watch?v=rXNHIddjN_Y
+    {"id": "Ewp4tgJG1sY", "kategori": "dampak_ancaman", "kanal": "Raymond Chin"},       # https://www.youtube.com/watch?v=Ewp4tgJG1sY
+    {"id": "l_-ULA7MRUQ", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},         # https://www.youtube.com/watch?v=l_-ULA7MRUQ
+    {"id": "waqKJZVAkn0", "kategori": "dampak_ancaman", "kanal": "Kompas.com"},         # https://www.youtube.com/watch?v=waqKJZVAkn0
 ]
 
 downloader = YoutubeCommentDownloader()
@@ -62,6 +62,8 @@ df["text_anon"] = df["text_raw"].apply(mask_sensitive)
 
 # Hapus kolom author_raw dan text_raw agar dataset bersih dari data pribadi
 df_clean_raw = df[["user_id_anon", "video_id", "kategori_video", "kanal", "time_text", "likes", "text_anon"]]
+
+# Simpan dataset bersih ke CSV
 df_clean_raw.to_csv("data/dataset_ai_raw_anon.csv", index=False)
 
 print(f"Total komentar unik setelah deduplikasi & anonimisasi: {len(df_clean_raw)}")
