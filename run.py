@@ -43,10 +43,15 @@ TASKS = {
         "script": SCRIPTS_DIR / "04_modeling.py",
         "desc": "Split data 80:20, TF-IDF, dan pelatihan model NB, SVM, & LR",
     },
+    "evaluate": {
+        "alias": "05",
+        "script": SCRIPTS_DIR / "05_evaluasi.py",
+        "desc": "Evaluasi 3 model, error analysis, & visualisasi insight",
+    },
 }
 
 ALIASES = {info["alias"]: name for name, info in TASKS.items()}
-ALL_SEQUENCE = ["crawl", "sample", "label", "preprocess", "train"]
+ALL_SEQUENCE = ["crawl", "sample", "label", "preprocess", "train", "evaluate"]
 
 
 def load_env_vars() -> dict[str, str]:

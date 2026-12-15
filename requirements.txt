@@ -6,3 +6,5 @@ Sastrawi
 nltk
 scikit-learn
 joblib
+matplotlib
+seaborn
