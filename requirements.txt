@@ -1,0 +1,4 @@
+pandas
+python-dotenv
+openai
+youtube-comment-downloader
