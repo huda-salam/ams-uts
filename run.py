@@ -33,10 +33,20 @@ TASKS = {
         "script": SCRIPTS_DIR / "02c_evaluasi_agreement.py",
         "desc": "Hitung agreement rate & analisis bias HITL vs LLM",
     },
+    "preprocess": {
+        "alias": "03",
+        "script": SCRIPTS_DIR / "03_preprocessing.py",
+        "desc": "Preprocessing teks NLP (case folding, slang, stopword, stemming)",
+    },
+    "train": {
+        "alias": "04",
+        "script": SCRIPTS_DIR / "04_modeling.py",
+        "desc": "Split data 80:20, TF-IDF, dan pelatihan model NB, SVM, & LR",
+    },
 }
 
 ALIASES = {info["alias"]: name for name, info in TASKS.items()}
-ALL_SEQUENCE = ["crawl", "sample", "label"]
+ALL_SEQUENCE = ["crawl", "sample", "label", "preprocess", "train"]
 
 
 def load_env_vars() -> dict[str, str]:

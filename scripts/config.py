@@ -12,8 +12,11 @@ VALIDASI_SAMPLE_DIR = DATA_DIR / "validasi_sample"
 RAW_DATA_FILE = DATA_DIR / "01_dataset_ai_raw_anon.csv"
 LABELED_DATA_FILE = DATA_DIR / "02b_dataset_ai_labeled.csv"
 LOG_FILE = LOG_DIR / "02b_llm_response_log.jsonl"
-CLEAN_DATA_FILE = DATA_DIR / "03_dataset_ai_clean.csv"
-OUTPUT_DIR = DATA_DIR
+KAMUS_ALAY_FILE = ROOT_DIR / "01_data" / "raw" / "kamus_alay.csv"
+CLEAN_DATA_FILE = ROOT_DIR / "01_data" / "processed" / "dataset_ai_clean.csv"
+OUTPUT_DIR = ROOT_DIR / "03_outputs"
+MODELS_DIR = OUTPUT_DIR / "models"
+RANDOM_STATE = 42
 
 
 def _auto_cast(value: str):

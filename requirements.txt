@@ -2,3 +2,7 @@ pandas
 python-dotenv
 openai
 youtube-comment-downloader
+Sastrawi
+nltk
+scikit-learn
+joblib
