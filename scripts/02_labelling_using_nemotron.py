@@ -21,7 +21,7 @@ client = OpenAI(
     api_key=NVIDIA_API_KEY
 )
 
-MODEL_NAME = "nvidia/nemotron-3.5-lightning-30b-a3b"
+MODEL_NAME = os.getenv("LLM_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 
 SYSTEM_PROMPT = """Kamu adalah analis sentimen media sosial berbahasa Indonesia.
 Tugasmu adalah menilai sentimen komentar YouTube terkait penggunaan AI di kampus dan tempat kerja.

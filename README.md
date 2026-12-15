@@ -3,7 +3,7 @@
 Proyek ini berisi pipeline pengumpulan dan pelabelan sentimen komentar YouTube berbahasa Indonesia terkait penggunaan AI di kampus dan tempat kerja (kategori **edukasi/pemanfaatan** dan **dampak/ancaman**), menggunakan:
 
 1. **Crawling & Anonimisasi** ([scripts/01_youtube_crawl.py](scripts/01_youtube_crawl.py)) — Mengambil komentar dari 6 video YouTube, menyaring karakter non-ASCII/emoji/ikon, merapikan newline dan spasi, melakukan deduplikasi, serta menyamarkan data sensitif (`@mention`, nomor HP, email).
-2. **Pelabelan Sentimen LLM** ([scripts/02_labelling_using_nemotron.py](scripts/02_labelling_using_nemotron.py)) — Melabeli sentimen (`negatif`, `netral`, `positif`) beserta skor kontinu (`0.00–1.00`) menggunakan model `nvidia/nemotron-3.5-lightning-30b-a3b` melalui API NVIDIA NIM, lengkap dengan checkpoint dan pencatatan log.
+2. **Pelabelan Sentimen LLM** ([scripts/02_labelling_using_llm.py](scripts/02_labelling_using_llm.py)) — Melabeli sentimen (`negatif`, `netral`, `positif`) beserta skor kontinu (`0.00–1.00`) menggunakan model LLM (default `nvidia/nemotron-3.5-lightning-30b-a3b`) melalui API NVIDIA NIM, lengkap dengan checkpoint dan pencatatan log.
 
 ## Struktur Proyek
 
@@ -16,7 +16,7 @@ Proyek ini berisi pipeline pengumpulan dan pelabelan sentimen komentar YouTube b
 └── scripts/
     ├── 00_cek_available_models.py      # Cek daftar model Nemotron/Llama di NVIDIA NIM
     ├── 01_youtube_crawl.py             # Crawling, filtering, dan anonimisasi komentar
-    └── 02_labelling_using_nemotron.py  # Pelabelan sentimen menggunakan Nemotron
+    └── 02_labelling_using_llm.py         # Pelabelan sentimen menggunakan LLM
 ```
 
 ## Penyiapan Lingkungan Percobaan (`venv`)
@@ -88,6 +88,7 @@ Sesuaikan isi `.env`:
 ```env
 NVIDIA_API_KEY=nvapi-xxxxx
 LIMIT_PER_VIDEO=20
+LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
 ```
 
 ## Cara Menjalankan
@@ -103,8 +104,8 @@ Pastikan virtual environment sudah aktif, lalu jalankan skrip secara berurutan:
    python scripts/01_youtube_crawl.py
    ```
    Output: `data/01_dataset_ai_raw_anon.csv` dan `log/01_statistik_crawl.log`.
-3. **Pelabelan sentimen dengan Nemotron:**
+3. **Pelabelan sentimen dengan LLM:**
    ```bash
-   python scripts/02_labelling_using_nemotron.py
+   python scripts/02_labelling_using_llm.py
    ```
    Output: `data/02_dataset_ai_labeled.csv`, `log/02_llm_response_log.jsonl`, dan `log/02_distribusi_sentimen.log`.
