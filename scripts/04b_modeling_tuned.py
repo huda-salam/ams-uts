@@ -6,16 +6,12 @@ from datetime import datetime
 
 import joblib
 import numpy as np
-import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.preprocessing import LabelEncoder
 from sklearn.svm import SVC
 
 from scripts.config import (
-    CLEAN_DATA_FILE,
     LOG_DIR,
     MODELS_DIR,
     MODELS_TUNED_DIR,
@@ -29,37 +25,23 @@ TFIDF_MIN_DF = 2
 TFIDF_NGRAM_RANGE = (1, 2)
 
 
-def load_or_create_split():
+def load_baseline_split():
     """Muat split_data & label_encoder baseline agar perbandingan adil 100% pada data uji sama."""
     split_path = MODELS_DIR / "split_data.joblib"
     le_path = MODELS_DIR / "label_encoder.joblib"
-    if split_path.exists() and le_path.exists():
-        split_data = joblib.load(split_path)
-        label_encoder = joblib.load(le_path)
-        return (
-            split_data["X_train"],
-            split_data["X_test"],
-            split_data["y_train"],
-            split_data["y_test"],
-            label_encoder,
+    if not split_path.exists() or not le_path.exists():
+        raise FileNotFoundError(
+            f"Artefak baseline tidak ditemukan di {MODELS_DIR}. Jalankan 'python run.py 04' terlebih dahulu."
         )
-
-    df = pd.read_csv(CLEAN_DATA_FILE).dropna(subset=["text_clean", "llm_sentiment"]).copy()
-    df["text_clean"] = df["text_clean"].astype(str).str.strip()
-    df["llm_sentiment"] = df["llm_sentiment"].astype(str).str.strip().str.lower()
-    df = df[(df["text_clean"] != "") & (df["llm_sentiment"] != "")].copy()
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        df["text_clean"],
-        df["llm_sentiment"],
-        test_size=0.2,
-        stratify=df["llm_sentiment"],
-        random_state=RANDOM_STATE,
+    split_data = joblib.load(split_path)
+    label_encoder = joblib.load(le_path)
+    return (
+        split_data["X_train"],
+        split_data["X_test"],
+        split_data["y_train"],
+        split_data["y_test"],
+        label_encoder,
     )
-    label_encoder = LabelEncoder()
-    y_train_enc = label_encoder.fit_transform(y_train)
-    y_test_enc = label_encoder.transform(y_test)
-    return X_train, X_test, y_train_enc, y_test_enc, label_encoder
 
 
 def random_undersample(
@@ -88,7 +70,7 @@ def main() -> None:
 
     # 1. Muat split data yang sama persis dengan eksperimen baseline
     log_step("1/5", "Memuat split_data & label_encoder baseline...")
-    X_train, X_test, y_train_enc, y_test_enc, label_encoder = load_or_create_split()
+    X_train, X_test, y_train_enc, y_test_enc, label_encoder = load_baseline_split()
 
     # 2. Ekstraksi fitur TF-IDF yang disederhanakan untuk menekan overfitting
     log_step("2/5", "Mengekstraksi fitur TF-IDF tuned (max_features=1200, min_df=2)...")

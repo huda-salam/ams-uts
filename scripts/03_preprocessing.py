@@ -13,14 +13,13 @@ from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFacto
 
 from scripts.config import (
     CLEAN_DATA_FILE,
-    DATA_DIR,
     KAMUS_ALAY_FILE,
     LABELED_DATA_FILE,
     LOG_DIR,
     PREPROCESS_EXAMPLES_FILE,
     SENTIMENT_ORDER,
 )
-from scripts.utils import format_distribution, log_step, resolve_existing_path, write_stats_log
+from scripts.utils import format_distribution, log_step, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "03_statistik_preprocessing.log"
 EXAMPLES_FILE = PREPROCESS_EXAMPLES_FILE
@@ -217,12 +216,9 @@ def main() -> None:
 
     # 1. Muat dataset berlabel & filter hanya sentimen valid
     log_step("1/6", "Memuat dataset berlabel & memfilter sentimen valid...")
-    input_path = resolve_existing_path(
-        LABELED_DATA_FILE,
-        DATA_DIR / "dataset_ai_labeled.csv",
-        label="File dataset berlabel",
-    )
-    df = pd.read_csv(input_path)
+    if not LABELED_DATA_FILE.exists():
+        raise FileNotFoundError(f"File dataset berlabel tidak ditemukan: {LABELED_DATA_FILE}")
+    df = pd.read_csv(LABELED_DATA_FILE)
     total_awal = len(df)
 
     df["llm_sentiment"] = df["llm_sentiment"].astype(str).str.strip().str.lower()
@@ -278,7 +274,7 @@ def main() -> None:
         start_time=start_time,
         end_time=end_time,
         metadata={
-            "File Input": input_path,
+            "File Input": LABELED_DATA_FILE,
             "Kamus Alay Lokal": f"{KAMUS_ALAY_FILE} ({len(slang_dict)} entri)",
             "Output Dataset Bersih": CLEAN_DATA_FILE,
             "Output 15 Contoh": EXAMPLES_FILE,
@@ -295,7 +291,7 @@ def main() -> None:
 
     print("=== RINGKASAN PREPROCESSING TEKS (SOAL 3) ===")
     print(f"Durasi                        : {elapsed_hms} ({elapsed_sec:.2f} detik)")
-    print(f"File input                    : {input_path}")
+    print(f"File input                    : {LABELED_DATA_FILE}")
     print(f"Kamus alay lokal              : {KAMUS_ALAY_FILE} ({len(slang_dict)} entri)")
     print(f"Baris awal dataset berlabel   : {total_awal}")
     print(f"Baris valid sentimen          : {total_valid_sentimen}")

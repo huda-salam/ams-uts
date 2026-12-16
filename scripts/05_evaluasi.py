@@ -190,43 +190,36 @@ def main() -> None:
     fig.savefig(dist_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    # 6. Visualisasi proporsi sentimen per kategori/ID video (jika kolom tersedia)
+    # 6. Visualisasi proporsi sentimen per kategori video
     log_step("6/7", "Membuat grafik proporsi sentimen per kategori video...")
-    kat_col = "kategori_video" if "kategori_video" in df_clean.columns else (
-        "video_id" if "video_id" in df_clean.columns else None
+    prop_df = (
+        pd.crosstab(df_clean["kategori_video"], df_clean["llm_sentiment"], normalize="index")
+        .reindex(columns=SENTIMENT_ORDER, fill_value=0)
+        * 100
     )
-    kat_path = None
-    if kat_col:
-        prop_df = (
-            pd.crosstab(df_clean[kat_col], df_clean["llm_sentiment"], normalize="index")
-            .reindex(columns=SENTIMENT_ORDER, fill_value=0)
-            * 100
-        )
-        fig, ax = plt.subplots(figsize=(8.5, 5.0))
-        prop_df.plot(
-            kind="bar",
-            stacked=True,
-            color=[SENTIMENT_PALETTE[s] for s in SENTIMENT_ORDER],
-            edgecolor="black",
-            linewidth=0.5,
-            ax=ax,
-        )
-        ax.set_title(f"Proporsi Sentimen per {kat_col}", fontsize=13, fontweight="bold")
-        ax.set_xlabel(kat_col)
-        ax.set_ylabel("Persentase (%)")
-        ax.set_ylim(0, 105)
-        ax.legend(title="Sentimen", bbox_to_anchor=(1.02, 1), loc="upper left")
-        plt.xticks(rotation=0)
-        plt.tight_layout()
-        kat_path = EVAL_FIGURES_DIR / "05_sentimen_per_kategori.png"
-        fig.savefig(kat_path, dpi=300, bbox_inches="tight")
-        plt.close(fig)
+    fig, ax = plt.subplots(figsize=(8.5, 5.0))
+    prop_df.plot(
+        kind="bar",
+        stacked=True,
+        color=[SENTIMENT_PALETTE[s] for s in SENTIMENT_ORDER],
+        edgecolor="black",
+        linewidth=0.5,
+        ax=ax,
+    )
+    ax.set_title("Proporsi Sentimen per kategori_video", fontsize=13, fontweight="bold")
+    ax.set_xlabel("kategori_video")
+    ax.set_ylabel("Persentase (%)")
+    ax.set_ylim(0, 105)
+    ax.legend(title="Sentimen", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.xticks(rotation=0)
+    plt.tight_layout()
+    kat_path = EVAL_FIGURES_DIR / "05_sentimen_per_kategori.png"
+    fig.savefig(kat_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
 
     # 7. Catat waktu proses, ringkasan metrik, & daftar artefak ke file log
     log_step("7/7", "Menyimpan log statistik evaluasi...")
-    saved_artifacts = [summary_path, detail_path, err_path, cm_path, dist_path]
-    if kat_path:
-        saved_artifacts.append(kat_path)
+    saved_artifacts = [summary_path, detail_path, err_path, cm_path, dist_path, kat_path]
 
     end_time = datetime.now()
     elapsed_hms, elapsed_sec = write_stats_log(

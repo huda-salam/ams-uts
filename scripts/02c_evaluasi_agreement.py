@@ -3,46 +3,28 @@
 #   python run.py 02c
 
 from datetime import datetime
-from pathlib import Path
 
 import pandas as pd
 
-from scripts.config import DATA_DIR, LABELED_DATA_FILE, LOG_DIR, VALIDASI_SAMPLE_DIR
-from scripts.utils import resolve_existing_path, score_to_sentiment, write_stats_log
+from scripts.config import LABELED_DATA_FILE, LOG_DIR, VALIDASI_SAMPLE_TERISI_DIR
+from scripts.utils import score_to_sentiment, write_stats_log
 
 EVAL_LOG_FILE = LOG_DIR / "02c_evaluasi_agreement.log"
-
-
-def find_sample_files(sample_dir: Path) -> list[Path]:
-    """Cari file sampel validasi (utamakan subfolder terisi/, fallback ke sample_dir)."""
-    terisi_dir = sample_dir / "terisi"
-    if terisi_dir.exists():
-        terisi_files = sorted(terisi_dir.glob("*.csv"))
-        if terisi_files:
-            return terisi_files
-
-    for pattern in ("sample_*.csv", "02a_validasi_sample_*.csv", "02_validasi_sample_*.csv"):
-        files = sorted(sample_dir.glob(pattern))
-        if files:
-            return files
-    return []
 
 
 def main() -> None:
     start_time = datetime.now()
 
-    # 1. Muat seluruh file sampel validasi manusia & file hasil pelabelan LLM
-    sample_files = find_sample_files(VALIDASI_SAMPLE_DIR)
+    # 1. Muat seluruh file sampel validasi terisi & file hasil pelabelan LLM
+    sample_files = sorted(VALIDASI_SAMPLE_TERISI_DIR.glob("*.csv"))
     if not sample_files:
-        raise FileNotFoundError(f"Tidak ada file sampel validasi di folder: {VALIDASI_SAMPLE_DIR}")
+        raise FileNotFoundError(
+            f"Tidak ada file sampel validasi di folder: {VALIDASI_SAMPLE_TERISI_DIR}"
+        )
+    if not LABELED_DATA_FILE.exists():
+        raise FileNotFoundError(f"File hasil LLM tidak ditemukan: {LABELED_DATA_FILE}")
 
-    llm_file = resolve_existing_path(
-        LABELED_DATA_FILE,
-        DATA_DIR / "03_dataset_ai_labeled.csv",
-        DATA_DIR / "dataset_ai_labeled.csv",
-        label="File hasil LLM",
-    )
-    df_llm = pd.read_csv(llm_file)
+    df_llm = pd.read_csv(LABELED_DATA_FILE)
 
     sample_frames = []
     for path in sample_files:
@@ -143,7 +125,7 @@ def main() -> None:
         start_time=start_time,
         end_time=end_time,
         metadata={
-            "File Hasil LLM": llm_file,
+            "File Hasil LLM": LABELED_DATA_FILE,
             "Jumlah File Sampel": f"{len(sample_files)} ({', '.join(p.name for p in sample_files)})",
             "Total Baris Sampel": total_samples,
             "Baris Valid Dievaluasi": n,

@@ -65,15 +65,6 @@ def score_to_sentiment(score: int) -> str:
     return "netral"
 
 
-def resolve_existing_path(*candidates: Path, label: str = "File") -> Path:
-    """Kembalikan path pertama yang tersedia dari daftar kandidat."""
-    for path in candidates:
-        if path.exists():
-            return path
-    checked = ", ".join(str(p) for p in candidates)
-    raise FileNotFoundError(f"{label} tidak ditemukan. Dicek: {checked}")
-
-
 def create_llm_client():
     """Buat instance klien OpenAI untuk NVIDIA NIM menggunakan NVIDIA_API_KEY."""
     if not NVIDIA_API_KEY:

@@ -124,12 +124,13 @@ def main() -> None:
     # 3. Gabungkan dengan hasil Baseline (05_model_evaluation_summary.csv) untuk perbandingan langsung
     log_step("3/5", "Menyusun tabel perbandingan Baseline vs. Tuned...")
     baseline_path = EVAL_TABLES_DIR / "05_model_evaluation_summary.csv"
-    if baseline_path.exists():
-        df_base = pd.read_csv(baseline_path)
-        df_base.insert(0, "Skenario", "Baseline")
-        df_compare = pd.concat([df_base, df_tuned_summary], ignore_index=True)
-    else:
-        df_compare = df_tuned_summary.copy()
+    if not baseline_path.exists():
+        raise FileNotFoundError(
+            f"Hasil evaluasi baseline tidak ditemukan: {baseline_path}. Jalankan 'python run.py 05' terlebih dahulu."
+        )
+    df_base = pd.read_csv(baseline_path)
+    df_base.insert(0, "Skenario", "Baseline")
+    df_compare = pd.concat([df_base, df_tuned_summary], ignore_index=True)
 
     compare_path = EVAL_TUNED_TABLES_DIR / "05b_perbandingan_baseline_vs_tuned.csv"
     df_compare.to_csv(compare_path, index=False)

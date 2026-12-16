@@ -16,6 +16,7 @@ KAMUS_ALAY_FILE = DATA_DIR / "db-raw" / "kamus_alay.csv"
 # Direktori & file keluaran terpusat di data/ (<nomor>_<proses>_output)
 RAW_DATA_FILE = DATA_DIR / "01_crawl_output.csv"
 VALIDASI_SAMPLE_DIR = DATA_DIR / "02a_validasi_sample_output"
+VALIDASI_SAMPLE_TERISI_DIR = VALIDASI_SAMPLE_DIR / "terisi"
 LABELED_DATA_FILE = DATA_DIR / "02b_labelling_output.csv"
 
 PREPROCESS_OUTPUT_DIR = DATA_DIR / "03_preprocessing_output"
@@ -34,7 +35,6 @@ EVAL_TUNED_TABLES_DIR = EVAL_TUNED_OUTPUT_DIR / "tables"
 EVAL_TUNED_FIGURES_DIR = EVAL_TUNED_OUTPUT_DIR / "figures"
 
 LLM_RESPONSE_LOG_FILE = LOG_DIR / "02b_llm_response_log.jsonl"
-LOG_FILE = LLM_RESPONSE_LOG_FILE  # Alias kompatibilitas
 
 # Konstanta domain & modeling
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
