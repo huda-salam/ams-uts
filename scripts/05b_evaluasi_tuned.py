@@ -27,7 +27,7 @@ from scripts.config import (
     MODELS_TUNED_DIR,
     TABLES_DIR,
 )
-from scripts.utils import write_stats_log
+from scripts.utils import log_step, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "05b_statistik_evaluasi_tuned.log"
 
@@ -51,6 +51,7 @@ def main() -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Muat vectorizer tuned, label_encoder, & split_data yang sama dengan baseline
+    log_step("1/5", "Memuat artefak tuned & split_data baseline...")
     tfidf_tuned = joblib.load(MODELS_TUNED_DIR / "tfidf_tuned.joblib")
     label_encoder = joblib.load(MODELS_TUNED_DIR / "label_encoder.joblib")
     split_data = joblib.load(MODELS_DIR / "split_data.joblib")
@@ -64,11 +65,13 @@ def main() -> None:
     label_indices = list(range(len(class_names)))
 
     # 2. Evaluasi seluruh model pada kedua skenario (Class-Weighted & Undersampled)
+    log_step("2/5", "Mengevaluasi 6 model tuned (Class-Weighted & Undersampled)...")
     summary_rows = []
     detail_rows = []
     scenario_preds: dict[str, dict[str, object]] = {}
 
     for scenario_name, model_files in SCENARIOS.items():
+        print(f"  -> Mengevaluasi skenario: {scenario_name}...", flush=True)
         scenario_preds[scenario_name] = {}
         for model_name, fname in model_files.items():
             model = joblib.load(MODELS_TUNED_DIR / fname)
@@ -118,6 +121,7 @@ def main() -> None:
     df_tuned_detail.to_csv(tuned_detail_path, index=False)
 
     # 3. Gabungkan dengan hasil Baseline (05_model_evaluation_summary.csv) untuk perbandingan langsung
+    log_step("3/5", "Menyusun tabel perbandingan Baseline vs. Tuned...")
     baseline_path = TABLES_DIR / "05_model_evaluation_summary.csv"
     if baseline_path.exists():
         df_base = pd.read_csv(baseline_path)
@@ -130,6 +134,7 @@ def main() -> None:
     df_compare.to_csv(compare_path, index=False)
 
     # 4. Pilih skenario terbaik berdasarkan rata-rata F1_Macro tertinggi & buat Confusion Matrix 1x3
+    log_step("4/5", "Membuat grafik Confusion Matrix skenario tuned terbaik (300 dpi)...")
     best_scenario = (
         df_tuned_summary.groupby("Skenario")["F1_Macro"]
         .mean()
@@ -166,6 +171,7 @@ def main() -> None:
     plt.close(fig)
 
     # 5. Catat waktu eksekusi, tabel perbandingan, & artefak ke log
+    log_step("5/5", "Menyimpan log statistik evaluasi tuned...")
     saved_artifacts = [tuned_summary_path, tuned_detail_path, compare_path, cm_path]
     end_time = datetime.now()
     elapsed_hms, elapsed_sec = write_stats_log(

@@ -28,7 +28,7 @@ from scripts.config import (
     SENTIMENT_ORDER,
     TABLES_DIR,
 )
-from scripts.utils import write_stats_log
+from scripts.utils import log_step, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "05_statistik_evaluasi.log"
 SENTIMENT_PALETTE = {"negatif": "#e74c3c", "netral": "#95a5a6", "positif": "#2ecc71"}
@@ -40,6 +40,7 @@ def main() -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Muat seluruh artefak dari tahap 04 & dataset bersih
+    log_step("1/7", "Memuat artefak model baseline & dataset bersih...")
     tfidf = joblib.load(MODELS_DIR / "tfidf_vectorizer.joblib")
     label_encoder = joblib.load(MODELS_DIR / "label_encoder.joblib")
     split_data = joblib.load(MODELS_DIR / "split_data.joblib")
@@ -60,11 +61,13 @@ def main() -> None:
     label_indices = list(range(len(class_names)))
 
     # 2. Evaluasi performa train/test & deteksi overfitting untuk 3 model
+    log_step("2/7", "Mengevaluasi performa train/test & deteksi overfitting 3 model...")
     summary_rows = []
     detail_rows = []
     test_predictions = {}
 
     for model_name, model in models.items():
+        print(f"  -> Mengevaluasi {model_name}...", flush=True)
         y_train_pred = model.predict(X_train_tfidf)
         y_test_pred = model.predict(X_test_tfidf)
         test_predictions[model_name] = y_test_pred
@@ -109,6 +112,7 @@ def main() -> None:
     df_detail.to_csv(detail_path, index=False)
 
     # 3. Visualisasi Confusion Matrix (3 model berdampingan, 300 dpi)
+    log_step("3/7", "Membuat grafik Confusion Matrix 3 model (300 dpi)...")
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
     for ax, (model_name, y_pred) in zip(axes, test_predictions.items()):
         cm = confusion_matrix(y_test, y_pred, labels=label_indices)
@@ -133,6 +137,7 @@ def main() -> None:
     plt.close(fig)
 
     # 4. Error Analysis pada model terbaik berdasarkan F1_Macro tertinggi
+    log_step("4/7", "Menyusun sampel Error Analysis pada model terbaik...")
     best_row = df_summary.sort_values("F1_Macro", ascending=False).iloc[0]
     best_model_name = best_row["Model"]
 
@@ -153,6 +158,7 @@ def main() -> None:
     df_err_samples.to_csv(err_path, index=False)
 
     # 5. Visualisasi distribusi sentimen keseluruhan beserta persentase
+    log_step("5/7", "Membuat grafik distribusi sentimen keseluruhan...")
     counts = df_clean["llm_sentiment"].value_counts().reindex(SENTIMENT_ORDER, fill_value=0)
     total = counts.sum()
     pcts = (counts / total * 100) if total > 0 else counts * 0
@@ -185,6 +191,7 @@ def main() -> None:
     plt.close(fig)
 
     # 6. Visualisasi proporsi sentimen per kategori/ID video (jika kolom tersedia)
+    log_step("6/7", "Membuat grafik proporsi sentimen per kategori video...")
     kat_col = "kategori_video" if "kategori_video" in df_clean.columns else (
         "video_id" if "video_id" in df_clean.columns else None
     )
@@ -216,6 +223,7 @@ def main() -> None:
         plt.close(fig)
 
     # 7. Catat waktu proses, ringkasan metrik, & daftar artefak ke file log
+    log_step("7/7", "Menyimpan log statistik evaluasi...")
     saved_artifacts = [summary_path, detail_path, err_path, cm_path, dist_path]
     if kat_path:
         saved_artifacts.append(kat_path)

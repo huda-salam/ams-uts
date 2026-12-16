@@ -14,7 +14,7 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.svm import SVC
 
 from scripts.config import CLEAN_DATA_FILE, LOG_DIR, MODELS_DIR, RANDOM_STATE
-from scripts.utils import format_distribution, write_stats_log
+from scripts.utils import format_distribution, log_step, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "04_statistik_modeling.log"
 TEST_SIZE = 0.2
@@ -28,6 +28,7 @@ def main() -> None:
         raise FileNotFoundError(f"Dataset bersih tidak ditemukan: {CLEAN_DATA_FILE}")
 
     # 1. Muat data bersih & buang baris kosong pada teks/sentimen
+    log_step("1/6", "Memuat dataset bersih & membersihkan nilai kosong...")
     df = pd.read_csv(CLEAN_DATA_FILE)
     df = df.dropna(subset=["text_clean", "llm_sentiment"]).copy()
     df["text_clean"] = df["text_clean"].astype(str).str.strip()
@@ -40,6 +41,7 @@ def main() -> None:
         print(line)
 
     # 2. Split data latih & uji (80:20, stratified) sebelum TF-IDF untuk mencegah data leakage
+    log_step("2/6", "Melakukan stratified train-test split (80:20) & LabelEncoder...")
     X = df["text_clean"]
     y = df["llm_sentiment"]
 
@@ -60,6 +62,7 @@ def main() -> None:
     print(f"Jumlah data latih: {len(X_train)} | Jumlah data uji: {len(X_test)}")
 
     # 3. Ekstraksi fitur TF-IDF (fit hanya pada X_train, transform pada X_test)
+    log_step("3/6", "Mengekstraksi fitur TF-IDF (max_features=5000, ngram=(1,2))...")
     tfidf = TfidfVectorizer(max_features=TFIDF_MAX_FEATURES, ngram_range=TFIDF_NGRAM_RANGE)
     X_train_tfidf = tfidf.fit_transform(X_train)
     X_test_tfidf = tfidf.transform(X_test)
@@ -70,15 +73,20 @@ def main() -> None:
     )
 
     # 4. Pelatihan 3 model klasifikasi wajib (NB, SVM Linear, Logistic Regression)
+    log_step("4/6", "Melatih 3 model klasifikasi (NB, SVM, Logistic Regression)...")
+    print("  -> Melatih Multinomial Naive Bayes...", flush=True)
     model_nb = MultinomialNB().fit(X_train_tfidf, y_train_enc)
+    print("  -> Melatih SVM (Linear)...", flush=True)
     model_svm = SVC(kernel="linear", probability=True, random_state=RANDOM_STATE).fit(
         X_train_tfidf, y_train_enc
     )
+    print("  -> Melatih Logistic Regression...", flush=True)
     model_lr = LogisticRegression(max_iter=1000, random_state=RANDOM_STATE).fit(
         X_train_tfidf, y_train_enc
     )
 
     # 5. Simpan seluruh artefak model & split data ke 03_outputs/models/
+    log_step("5/6", "Menyimpan artefak model & split_data ke .joblib...")
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     artifacts = {
         "tfidf_vectorizer.joblib": tfidf,
@@ -104,6 +112,7 @@ def main() -> None:
         print(f"- {out_path}")
 
     # 6. Catat waktu proses, konfigurasi split, dimensi TF-IDF, & daftar artefak ke file log
+    log_step("6/6", "Menyimpan log statistik modeling...")
     end_time = datetime.now()
     elapsed_hms, elapsed_sec = write_stats_log(
         log_path=STATS_LOG_FILE,

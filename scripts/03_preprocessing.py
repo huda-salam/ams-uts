@@ -20,7 +20,7 @@ from scripts.config import (
     SENTIMENT_ORDER,
     TABLES_DIR,
 )
-from scripts.utils import format_distribution, resolve_existing_path, write_stats_log
+from scripts.utils import format_distribution, log_step, resolve_existing_path, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "03_statistik_preprocessing.log"
 EXAMPLES_FILE = TABLES_DIR / "10_contoh_preprocessing.csv"
@@ -216,6 +216,7 @@ def main() -> None:
     start_time = datetime.now()
 
     # 1. Muat dataset berlabel & filter hanya sentimen valid
+    log_step("1/6", "Memuat dataset berlabel & memfilter sentimen valid...")
     input_path = resolve_existing_path(
         LABELED_DATA_FILE,
         DATA_DIR / "dataset_ai_labeled.csv",
@@ -229,20 +230,25 @@ def main() -> None:
     total_valid_sentimen = len(df)
 
     # 2. Siapkan kamus slang, stopword (tanpa negasi), dan stemmer Sastrawi
+    log_step("2/6", "Menyiapkan kamus slang, stopword (non-negasi), & stemmer Sastrawi...")
     slang_dict = load_slang_dict(KAMUS_ALAY_FILE)
     stop_words = build_stopwords()
     stemmer = StemmerFactory().create_stemmer()
     stem_cache: dict[str, str] = {}
 
     # 3. Jalankan pipeline preprocessing 6 tahap pada setiap komentar
-    results = df["text_anon"].apply(
-        lambda t: preprocess_text(t, slang_dict, stop_words, stemmer, stem_cache)
-    )
+    log_step("3/6", f"Memproses {total_valid_sentimen} komentar (6 tahap NLP)...")
+    results = []
+    for idx_pos, text in enumerate(df["text_anon"], start=1):
+        results.append(preprocess_text(text, slang_dict, stop_words, stemmer, stem_cache))
+        if idx_pos % 100 == 0 or idx_pos == total_valid_sentimen:
+            print(f"  -> Progres preprocessing: {idx_pos}/{total_valid_sentimen} baris", flush=True)
     df["tokens_clean"] = [json.dumps(r[0], ensure_ascii=False) for r in results]
     df["text_clean"] = [r[1] for r in results]
     df["_catatan"] = [r[2] for r in results]
 
     # 4. Hitung statistik panjang kata & simpan dataset bersih (tanpa teks kosong)
+    log_step("4/6", "Menyimpan dataset bersih hasil preprocessing...")
     avg_words_before = df["text_anon"].fillna("").astype(str).apply(lambda s: len(s.split())).mean()
     df_clean = df[df["text_clean"].str.len() > 0].copy()
     total_akhir = len(df_clean)
@@ -252,6 +258,7 @@ def main() -> None:
     df_clean.drop(columns=["_catatan"]).to_csv(CLEAN_DATA_FILE, index=False)
 
     # 5. Pilih 15 sampel beragam & ekspor tabel perbandingan sebelum vs sesudah
+    log_step("5/6", "Memilih 15 sampel beragam & mengekspor tabel perbandingan...")
     samples = select_diverse_samples(df_clean, n=15)
     df_examples = pd.DataFrame({
         "user_id_anon": samples["user_id_anon"],
@@ -264,6 +271,7 @@ def main() -> None:
     df_examples.to_csv(EXAMPLES_FILE, index=False)
 
     # 6. Catat waktu proses, statistik, & distribusi sentimen ke file log
+    log_step("6/6", "Menyimpan log statistik preprocessing...")
     end_time = datetime.now()
     elapsed_hms, elapsed_sec = write_stats_log(
         log_path=STATS_LOG_FILE,

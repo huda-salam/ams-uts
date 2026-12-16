@@ -21,7 +21,7 @@ from scripts.config import (
     MODELS_TUNED_DIR,
     RANDOM_STATE,
 )
-from scripts.utils import write_stats_log
+from scripts.utils import log_step, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "04b_statistik_modeling_tuned.log"
 TFIDF_MAX_FEATURES = 1200
@@ -87,9 +87,11 @@ def main() -> None:
     start_time = datetime.now()
 
     # 1. Muat split data yang sama persis dengan eksperimen baseline
+    log_step("1/5", "Memuat split_data & label_encoder baseline...")
     X_train, X_test, y_train_enc, y_test_enc, label_encoder = load_or_create_split()
 
     # 2. Ekstraksi fitur TF-IDF yang disederhanakan untuk menekan overfitting
+    log_step("2/5", "Mengekstraksi fitur TF-IDF tuned (max_features=1200, min_df=2)...")
     tfidf_tuned = TfidfVectorizer(
         max_features=TFIDF_MAX_FEATURES,
         min_df=TFIDF_MIN_DF,
@@ -105,6 +107,8 @@ def main() -> None:
     )
 
     # 3A. Skenario A — Class Weighting & Regularisasi pada data latih asli
+    log_step("3/5", "Melatih model Skenario A (Class-Weighted) & Skenario B (Undersampled)...")
+    print("  -> [Skenario A] Melatih NB, SVM, & Logistic Regression (class_weight)...", flush=True)
     model_nb_cw = MultinomialNB(alpha=0.5).fit(X_train_tfidf, y_train_enc)
     model_svm_cw = SVC(
         kernel="linear",
@@ -121,6 +125,7 @@ def main() -> None:
     ).fit(X_train_tfidf, y_train_enc)
 
     # 3B. Skenario B — Random Undersampling hanya pada X_train
+    print("  -> [Skenario B] Random undersampling data latih & melatih NB, SVM, & LR...", flush=True)
     X_train_us_tfidf, y_train_us_enc = random_undersample(
         X_train_tfidf, y_train_enc, RANDOM_STATE
     )
@@ -138,6 +143,7 @@ def main() -> None:
     ).fit(X_train_us_tfidf, y_train_us_enc)
 
     # 4. Simpan seluruh artefak tuned ke 03_outputs/models_tuned/
+    log_step("4/5", "Menyimpan 8 artefak model tuned ke .joblib...")
     MODELS_TUNED_DIR.mkdir(parents=True, exist_ok=True)
     artifacts = {
         "tfidf_tuned.joblib": tfidf_tuned,
@@ -169,6 +175,7 @@ def main() -> None:
     ]
 
     # 5. Catat waktu proses, konfigurasi TF-IDF, distribusi, & artefak ke log
+    log_step("5/5", "Menyimpan log statistik modeling tuned...")
     end_time = datetime.now()
     elapsed_hms, elapsed_sec = write_stats_log(
         log_path=STATS_LOG_FILE,

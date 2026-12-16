@@ -8,6 +8,12 @@ import pandas as pd
 from scripts.config import NVIDIA_API_KEY, NVIDIA_BASE_URL
 
 
+def log_step(step: str, detail: str = "") -> None:
+    """Cetak progres tahapan eksekusi ke terminal secara langsung (unbuffered)."""
+    msg = f"[{step}]" if not detail else f"[{step}] {detail}"
+    print(msg, flush=True)
+
+
 def format_duration(start_time: datetime, end_time: datetime) -> tuple[str, float]:
     """Hitung selisih waktu dan kembalikan (format HH:MM:SS, total detik)."""
     elapsed = end_time - start_time
