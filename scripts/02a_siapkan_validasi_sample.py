@@ -13,14 +13,16 @@ from scripts.config import (
 )
 
 JUMLAH_FILE = 4
+MIN_COMMENT_LEN = 20
 
 
 def main() -> None:
-    # 1. Validasi keberadaan dataset mentah hasil crawling
+    # 1. Validasi keberadaan dataset mentah hasil crawling & filter panjang >= 20 karakter
     if not RAW_DATA_FILE.exists():
         raise FileNotFoundError(f"File input tidak ditemukan: {RAW_DATA_FILE}")
 
     df = pd.read_csv(RAW_DATA_FILE)
+    df = df[df["text_anon"].fillna("").astype(str).str.strip().str.len() >= MIN_COMMENT_LEN].copy()
 
     # Hitung kuota sampel per kategori secara merata sesuai HITL_SAMPLE_PER_FILE dari .env
     base, rem = divmod(HITL_SAMPLE_PER_FILE, len(KATEGORI_LIST))
