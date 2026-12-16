@@ -14,11 +14,18 @@ EVAL_LOG_FILE = LOG_DIR / "02c_evaluasi_agreement.log"
 
 
 def find_sample_files(sample_dir: Path) -> list[Path]:
-    """Cari file sampel validasi (utamakan prefix 02a_, fallback 02_)."""
-    files = sorted(sample_dir.glob("02a_validasi_sample_*.csv"))
-    if not files:
-        files = sorted(sample_dir.glob("02_validasi_sample_*.csv"))
-    return files
+    """Cari file sampel validasi (utamakan subfolder terisi/, fallback ke sample_dir)."""
+    terisi_dir = sample_dir / "terisi"
+    if terisi_dir.exists():
+        terisi_files = sorted(terisi_dir.glob("*.csv"))
+        if terisi_files:
+            return terisi_files
+
+    for pattern in ("sample_*.csv", "02a_validasi_sample_*.csv", "02_validasi_sample_*.csv"):
+        files = sorted(sample_dir.glob(pattern))
+        if files:
+            return files
+    return []
 
 
 def main() -> None:

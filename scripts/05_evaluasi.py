@@ -22,11 +22,11 @@ from sklearn.metrics import (
 
 from scripts.config import (
     CLEAN_DATA_FILE,
-    FIGURES_DIR,
+    EVAL_FIGURES_DIR,
+    EVAL_TABLES_DIR,
     LOG_DIR,
     MODELS_DIR,
     SENTIMENT_ORDER,
-    TABLES_DIR,
 )
 from scripts.utils import log_step, write_stats_log
 
@@ -36,8 +36,8 @@ SENTIMENT_PALETTE = {"negatif": "#e74c3c", "netral": "#95a5a6", "positif": "#2ec
 
 def main() -> None:
     start_time = datetime.now()
-    TABLES_DIR.mkdir(parents=True, exist_ok=True)
-    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    EVAL_TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    EVAL_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Muat seluruh artefak dari tahap 04 & dataset bersih
     log_step("1/7", "Memuat artefak model baseline & dataset bersih...")
@@ -106,8 +106,8 @@ def main() -> None:
     df_summary = pd.DataFrame(summary_rows)
     df_detail = pd.DataFrame(detail_rows)
 
-    summary_path = TABLES_DIR / "05_model_evaluation_summary.csv"
-    detail_path = TABLES_DIR / "05_classification_report_detail.csv"
+    summary_path = EVAL_TABLES_DIR / "05_model_evaluation_summary.csv"
+    detail_path = EVAL_TABLES_DIR / "05_classification_report_detail.csv"
     df_summary.to_csv(summary_path, index=False)
     df_detail.to_csv(detail_path, index=False)
 
@@ -132,7 +132,7 @@ def main() -> None:
 
     fig.suptitle("Confusion Matrix 3 Model Klasifikasi Sentimen", fontsize=14, fontweight="bold", y=1.02)
     plt.tight_layout()
-    cm_path = FIGURES_DIR / "05_confusion_matrix_3_models.png"
+    cm_path = EVAL_FIGURES_DIR / "05_confusion_matrix_3_models.png"
     fig.savefig(cm_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
@@ -154,7 +154,7 @@ def main() -> None:
     df_err_samples = pd.concat([df_correct, df_wrong], ignore_index=True)[
         ["status_prediksi", "user_id_anon", "actual_sentiment", "predicted_sentiment", "text_anon", "text_clean"]
     ]
-    err_path = TABLES_DIR / "05_error_analysis_samples.csv"
+    err_path = EVAL_TABLES_DIR / "05_error_analysis_samples.csv"
     df_err_samples.to_csv(err_path, index=False)
 
     # 5. Visualisasi distribusi sentimen keseluruhan beserta persentase
@@ -186,7 +186,7 @@ def main() -> None:
     ax.set_ylabel("Jumlah Komentar")
     ax.set_ylim(0, max(counts.values) * 1.18 if total > 0 else 1)
     plt.tight_layout()
-    dist_path = FIGURES_DIR / "05_distribusi_sentimen.png"
+    dist_path = EVAL_FIGURES_DIR / "05_distribusi_sentimen.png"
     fig.savefig(dist_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
@@ -218,7 +218,7 @@ def main() -> None:
         ax.legend(title="Sentimen", bbox_to_anchor=(1.02, 1), loc="upper left")
         plt.xticks(rotation=0)
         plt.tight_layout()
-        kat_path = FIGURES_DIR / "05_sentimen_per_kategori.png"
+        kat_path = EVAL_FIGURES_DIR / "05_sentimen_per_kategori.png"
         fig.savefig(kat_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
 

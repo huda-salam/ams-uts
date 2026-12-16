@@ -11,26 +11,36 @@ ENV_FILE = ROOT_DIR / ".env"
 
 DATA_DIR = ROOT_DIR / "data"
 LOG_DIR = ROOT_DIR / "log"
-VALIDASI_SAMPLE_DIR = DATA_DIR / "validasi_sample"
+KAMUS_ALAY_FILE = ROOT_DIR / "01_data" / "raw" / "kamus_alay.csv"
 
-OUTPUT_DIR = ROOT_DIR / "03_outputs"
-MODELS_DIR = OUTPUT_DIR / "models"
-MODELS_TUNED_DIR = OUTPUT_DIR / "models_tuned"
-TABLES_DIR = OUTPUT_DIR / "tables"
-FIGURES_DIR = OUTPUT_DIR / "figures"
+# Direktori & file keluaran terpusat di data/ (<nomor>_<proses>_output)
+RAW_DATA_FILE = DATA_DIR / "01_crawl_output.csv"
+VALIDASI_SAMPLE_DIR = DATA_DIR / "02a_validasi_sample_output"
+LABELED_DATA_FILE = DATA_DIR / "02b_labelling_output.csv"
 
-# File data & log utama
-RAW_DATA_FILE = DATA_DIR / "01_dataset_ai_raw_anon.csv"
-LABELED_DATA_FILE = DATA_DIR / "02b_dataset_ai_labeled.csv"
+PREPROCESS_OUTPUT_DIR = DATA_DIR / "03_preprocessing_output"
+CLEAN_DATA_FILE = PREPROCESS_OUTPUT_DIR / "dataset_ai_clean.csv"
+PREPROCESS_EXAMPLES_FILE = PREPROCESS_OUTPUT_DIR / "10_contoh_preprocessing.csv"
+
+MODELS_DIR = DATA_DIR / "04_modeling_output"
+MODELS_TUNED_DIR = DATA_DIR / "04b_modeling_tuned_output"
+
+EVAL_OUTPUT_DIR = DATA_DIR / "05_evaluasi_output"
+EVAL_TABLES_DIR = EVAL_OUTPUT_DIR / "tables"
+EVAL_FIGURES_DIR = EVAL_OUTPUT_DIR / "figures"
+
+EVAL_TUNED_OUTPUT_DIR = DATA_DIR / "05b_evaluasi_tuned_output"
+EVAL_TUNED_TABLES_DIR = EVAL_TUNED_OUTPUT_DIR / "tables"
+EVAL_TUNED_FIGURES_DIR = EVAL_TUNED_OUTPUT_DIR / "figures"
+
 LLM_RESPONSE_LOG_FILE = LOG_DIR / "02b_llm_response_log.jsonl"
 LOG_FILE = LLM_RESPONSE_LOG_FILE  # Alias kompatibilitas
-KAMUS_ALAY_FILE = ROOT_DIR / "01_data" / "raw" / "kamus_alay.csv"
-CLEAN_DATA_FILE = ROOT_DIR / "01_data" / "processed" / "dataset_ai_clean.csv"
 
 # Konstanta domain & modeling
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_LLM_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 DEFAULT_LLM_BATCH_SIZE = 10
+DEFAULT_HITL_SAMPLE_PER_FILE = 10
 DEFAULT_LIMIT_PER_VIDEO = 20
 RANDOM_STATE = 42
 KATEGORI_LIST = ["edukasi_pemanfaatan", "dampak_ancaman"]
@@ -70,3 +80,4 @@ NVIDIA_API_KEY = globals().get("NVIDIA_API_KEY") or os.getenv("NVIDIA_API_KEY")
 LIMIT_PER_VIDEO = int(globals().get("LIMIT_PER_VIDEO", DEFAULT_LIMIT_PER_VIDEO))
 LLM_MODEL = str(globals().get("LLM_MODEL", DEFAULT_LLM_MODEL))
 LLM_BATCH_SIZE = max(1, int(globals().get("LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)))
+HITL_SAMPLE_PER_FILE = max(1, int(globals().get("HITL_SAMPLE_PER_FILE", DEFAULT_HITL_SAMPLE_PER_FILE)))

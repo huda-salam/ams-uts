@@ -2,3 +2,5 @@
 venv/
 log/
 */__pycache__/
+*.zip
+x*

@@ -21,14 +21,17 @@ Proyek ini berisi pipeline end-to-end analisis sentimen komentar YouTube berbaha
 ├── requirements.txt                    # Daftar seluruh dependensi Python
 ├── run.py                              # Task runner lintas OS (Windows & Ubuntu/Linux)
 ├── 01_data/
-│   ├── raw/kamus_alay.csv              # Kamus slang/alay lokal (offline)
-│   └── processed/                      # Dataset bersih hasil preprocessing (`dataset_ai_clean.csv`)
-├── 03_outputs/
-│   ├── figures/                        # Grafik confusion matrix & distribusi sentimen (300 dpi)
-│   ├── models/                         # Artefak model .joblib, TF-IDF, LabelEncoder, & split data
-│   └── tables/                         # Tabel evaluasi, error analysis, & contoh preprocessing
-├── data/                               # Dataset crawl, berlabel LLM, & sampel validasi HITL
-├── log/                                # Log respons LLM & statistik proses
+│   └── raw/kamus_alay.csv              # Kamus slang/alay lokal (offline)
+├── data/                               # Seluruh keluaran proses (<nomor>_<proses>_output)
+│   ├── 01_crawl_output.csv             # Hasil crawling & anonimisasi
+│   ├── 02a_validasi_sample_output/     # 4 file sampel validasi HITL (sample_1..4.csv)
+│   ├── 02b_labelling_output.csv        # Hasil pelabelan sentimen LLM
+│   ├── 03_preprocessing_output/        # dataset_ai_clean.csv & 10_contoh_preprocessing.csv
+│   ├── 04_modeling_output/             # Artefak model baseline (.joblib)
+│   ├── 04b_modeling_tuned_output/      # Artefak model tuned (.joblib)
+│   ├── 05_evaluasi_output/             # Tabel & grafik evaluasi baseline
+│   └── 05b_evaluasi_tuned_output/      # Tabel & grafik evaluasi tuned
+├── log/                                # Log respons LLM & statistik tiap proses
 └── scripts/
     ├── __init__.py
     ├── config.py                       # Konstanta path & auto-cast konfigurasi dari .env
@@ -151,6 +154,7 @@ NVIDIA_API_KEY=nvapi-xxxxx
 LIMIT_PER_VIDEO=20
 LLM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
 LLM_BATCH_SIZE=10
+HITL_SAMPLE_PER_FILE=10
 ```
 
 ## Cara Menjalankan
@@ -170,18 +174,18 @@ Gunakan `run.py` dari root proyek (otomatis memuat `.env`, menyetel `PYTHONPATH`
      ```bash
      python run.py crawl       # atau: python run.py 01
      ```
-     Output: `data/01_dataset_ai_raw_anon.csv`, `log/01_statistik_crawl.log`.
+     Output: `data/01_crawl_output.csv`, `log/01_statistik_crawl.log`.
   3. **Penyiapan sampel validasi HITL (4 file @ 10 komentar):**
      ```bash
      python run.py sample      # atau: python run.py 02a
      ```
-     Output: `data/validasi_sample/02a_validasi_sample_1.csv` s.d. `02a_validasi_sample_4.csv`.
+     Output: `data/02a_validasi_sample_output/sample_1.csv` s.d. `sample_4.csv`.
   4. **Pelabelan sentimen dengan LLM:**
      ```bash
      python run.py label       # atau: python run.py 02b (per baris)
      python run.py label-batch # atau: python run.py 02b2 (mode batch sesuai LLM_BATCH_SIZE)
      ```
-     Output: `data/02b_dataset_ai_labeled.csv`, `log/02b_llm_response_log.jsonl`, `log/02b_distribusi_sentimen.log`.
+     Output: `data/02b_labelling_output.csv`, `log/02b_llm_response_log.jsonl`, `log/02b_distribusi_sentimen.log`.
   5. **Evaluasi agreement rate & bias (setelah `human_score` diisi):**
      ```bash
      python run.py eval        # atau: python run.py 02c
@@ -191,17 +195,17 @@ Gunakan `run.py` dari root proyek (otomatis memuat `.env`, menyetel `PYTHONPATH`
      ```bash
      python run.py preprocess  # atau: python run.py 03
      ```
-     Output: `01_data/processed/dataset_ai_clean.csv`, `03_outputs/tables/10_contoh_preprocessing.csv`.
+     Output: `data/03_preprocessing_output/dataset_ai_clean.csv`, `data/03_preprocessing_output/10_contoh_preprocessing.csv`.
   7. **Split data 80:20, TF-IDF, & pelatihan 3 model:**
      ```bash
      python run.py train       # atau: python run.py 04
      ```
-     Output: `03_outputs/models/*.joblib`.
+     Output: `data/04_modeling_output/*.joblib` (atau `data/04b_modeling_tuned_output/*.joblib` untuk `04b`).
   8. **Evaluasi model, error analysis, & visualisasi:**
      ```bash
      python run.py evaluate    # atau: python run.py 05
      ```
-     Output: `03_outputs/tables/05_*.csv`, `03_outputs/figures/05_*.png`.
+     Output: `data/05_evaluasi_output/` (atau `data/05b_evaluasi_tuned_output/` untuk `05b`).
 - Jalankan seluruh pipeline utama berurutan (`crawl` → `sample` → `label` → `preprocess` → `train` → `evaluate`):
   ```bash
   python run.py all

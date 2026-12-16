@@ -21,11 +21,12 @@ from sklearn.metrics import (
 )
 
 from scripts.config import (
-    FIGURES_DIR,
+    EVAL_TABLES_DIR,
+    EVAL_TUNED_FIGURES_DIR,
+    EVAL_TUNED_TABLES_DIR,
     LOG_DIR,
     MODELS_DIR,
     MODELS_TUNED_DIR,
-    TABLES_DIR,
 )
 from scripts.utils import log_step, write_stats_log
 
@@ -47,8 +48,8 @@ SCENARIOS = {
 
 def main() -> None:
     start_time = datetime.now()
-    TABLES_DIR.mkdir(parents=True, exist_ok=True)
-    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    EVAL_TUNED_TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    EVAL_TUNED_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Muat vectorizer tuned, label_encoder, & split_data yang sama dengan baseline
     log_step("1/5", "Memuat artefak tuned & split_data baseline...")
@@ -115,14 +116,14 @@ def main() -> None:
     df_tuned_summary = pd.DataFrame(summary_rows)
     df_tuned_detail = pd.DataFrame(detail_rows)
 
-    tuned_summary_path = TABLES_DIR / "05b_model_evaluation_tuned.csv"
-    tuned_detail_path = TABLES_DIR / "05b_classification_report_tuned.csv"
+    tuned_summary_path = EVAL_TUNED_TABLES_DIR / "05b_model_evaluation_tuned.csv"
+    tuned_detail_path = EVAL_TUNED_TABLES_DIR / "05b_classification_report_tuned.csv"
     df_tuned_summary.to_csv(tuned_summary_path, index=False)
     df_tuned_detail.to_csv(tuned_detail_path, index=False)
 
     # 3. Gabungkan dengan hasil Baseline (05_model_evaluation_summary.csv) untuk perbandingan langsung
     log_step("3/5", "Menyusun tabel perbandingan Baseline vs. Tuned...")
-    baseline_path = TABLES_DIR / "05_model_evaluation_summary.csv"
+    baseline_path = EVAL_TABLES_DIR / "05_model_evaluation_summary.csv"
     if baseline_path.exists():
         df_base = pd.read_csv(baseline_path)
         df_base.insert(0, "Skenario", "Baseline")
@@ -130,7 +131,7 @@ def main() -> None:
     else:
         df_compare = df_tuned_summary.copy()
 
-    compare_path = TABLES_DIR / "05b_perbandingan_baseline_vs_tuned.csv"
+    compare_path = EVAL_TUNED_TABLES_DIR / "05b_perbandingan_baseline_vs_tuned.csv"
     df_compare.to_csv(compare_path, index=False)
 
     # 4. Pilih skenario terbaik berdasarkan rata-rata F1_Macro tertinggi & buat Confusion Matrix 1x3
@@ -166,7 +167,7 @@ def main() -> None:
         y=1.02,
     )
     plt.tight_layout()
-    cm_path = FIGURES_DIR / "05b_confusion_matrix_tuned.png"
+    cm_path = EVAL_TUNED_FIGURES_DIR / "05b_confusion_matrix_tuned.png"
     fig.savefig(cm_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
 

@@ -17,13 +17,13 @@ from scripts.config import (
     KAMUS_ALAY_FILE,
     LABELED_DATA_FILE,
     LOG_DIR,
+    PREPROCESS_EXAMPLES_FILE,
     SENTIMENT_ORDER,
-    TABLES_DIR,
 )
 from scripts.utils import format_distribution, log_step, resolve_existing_path, write_stats_log
 
 STATS_LOG_FILE = LOG_DIR / "03_statistik_preprocessing.log"
-EXAMPLES_FILE = TABLES_DIR / "10_contoh_preprocessing.csv"
+EXAMPLES_FILE = PREPROCESS_EXAMPLES_FILE
 
 VALID_SENTIMENTS = set(SENTIMENT_ORDER)
 NEGATION_WORDS = {"tidak", "bukan", "jangan", "kurang", "belum", "tanpa", "anti", "tak", "tiada"}
