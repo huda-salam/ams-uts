@@ -8,7 +8,7 @@ Proyek ini berisi pipeline end-to-end analisis sentimen komentar YouTube berbaha
    - [scripts/02b_labelling_using_llm.py](scripts/02b_labelling_using_llm.py) — Melabeli sentimen (`negatif`, `netral`, `positif`) beserta skor bilangan bulat (`1–5`, dengan `3` = netral) menggunakan model LLM (default `nvidia/nemotron-3.5-lightning-30b-a3b`) melalui API NVIDIA NIM, lengkap dengan checkpoint dan pencatatan log.
    - [scripts/02b2_labelling_using_llm_batch.py](scripts/02b2_labelling_using_llm_batch.py) — Alternatif pelabelan LLM mode *batch* (`LLM_BATCH_SIZE`, default `10` komentar/request) untuk menghemat token *system prompt* dan mempercepat proses, dengan output & checkpoint yang sama.
    - [scripts/02c_evaluasi_agreement.py](scripts/02c_evaluasi_agreement.py) — Menghitung *exact agreement*, *tolerance ±1 agreement*, *polarity agreement*, MAE, kecenderungan bias skor LLM vs manusia, serta daftar perbedaan kasus ke `log/02c_evaluasi_agreement.log`.
-3. **Preprocessing Data Teks NLP** ([scripts/03_preprocessing.py](scripts/03_preprocessing.py)) — Pipeline pembersihan teks bertahap: *case folding*, pembersihan noise media sosial/URL/tagar/non-alfabet/karakter berulang, tokenisasi, normalisasi kata tidak baku dengan kamus alay lokal (`01_data/raw/kamus_alay.csv`) & kamus domain, *stopword removal* dengan pengecualian kata negasi, serta *stemming* Bahasa Indonesia (`Sastrawi`).
+3. **Preprocessing Data Teks NLP** ([scripts/03_preprocessing.py](scripts/03_preprocessing.py)) — Pipeline pembersihan teks bertahap: *case folding*, pembersihan noise media sosial/URL/tagar/non-alfabet/karakter berulang, tokenisasi, normalisasi kata tidak baku dengan kamus alay lokal (`data/db-raw/kamus_alay.csv`) & kamus domain, *stopword removal* dengan pengecualian kata negasi, serta *stemming* Bahasa Indonesia (`Sastrawi`).
 4. **Split Data, TF-IDF, & Pelatihan Model** ([scripts/04_modeling.py](scripts/04_modeling.py)) — Melakukan *stratified split* 80:20 sebelum TF-IDF untuk mencegah *data leakage*, ekstraksi fitur `TfidfVectorizer(max_features=5000, ngram_range=(1, 2))`, serta melatih 3 model: **Multinomial Naive Bayes**, **SVM (Linear)**, dan **Logistic Regression**.
 5. **Evaluasi Model, Error Analysis, & Visualisasi Insight** ([scripts/05_evaluasi.py](scripts/05_evaluasi.py)) — Menghitung metrik performa train/test dan selisih *overfitting*, membuat visualisasi *confusion matrix* 3 model, mengekspor sampel *error analysis* (prediksi benar vs salah), serta membuat grafik distribusi sentimen keseluruhan dan per kategori video.
 
@@ -20,9 +20,8 @@ Proyek ini berisi pipeline end-to-end analisis sentimen komentar YouTube berbaha
 ├── Makefile                            # Shortcut cek model tersedia (`make avail`)
 ├── requirements.txt                    # Daftar seluruh dependensi Python
 ├── run.py                              # Task runner lintas OS (Windows & Ubuntu/Linux)
-├── 01_data/
-│   └── raw/kamus_alay.csv              # Kamus slang/alay lokal (offline)
-├── data/                               # Seluruh keluaran proses (<nomor>_<proses>_output)
+├── data/                               # Seluruh data referensi & keluaran proses
+│   ├── db-raw/kamus_alay.csv           # Kamus slang/alay lokal (offline, ter-track Git)
 │   ├── 01_crawl_output.csv             # Hasil crawling & anonimisasi
 │   ├── 02a_validasi_sample_output/     # 4 file sampel validasi HITL (sample_1..4.csv)
 │   ├── 02b_labelling_output.csv        # Hasil pelabelan sentimen LLM

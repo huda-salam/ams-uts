@@ -11,7 +11,7 @@ ENV_FILE = ROOT_DIR / ".env"
 
 DATA_DIR = ROOT_DIR / "data"
 LOG_DIR = ROOT_DIR / "log"
-KAMUS_ALAY_FILE = ROOT_DIR / "01_data" / "raw" / "kamus_alay.csv"
+KAMUS_ALAY_FILE = DATA_DIR / "db-raw" / "kamus_alay.csv"
 
 # Direktori & file keluaran terpusat di data/ (<nomor>_<proses>_output)
 RAW_DATA_FILE = DATA_DIR / "01_crawl_output.csv"
